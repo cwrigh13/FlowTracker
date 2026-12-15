@@ -6,13 +6,11 @@ import { useCollections } from './hooks/useCollections';
 import { LoginForm } from './components/LoginForm';
 import { ForgotPasswordForm } from './components/ForgotPasswordForm';
 import { ResetPasswordForm } from './components/ResetPasswordForm';
-import { TrialSignupForm } from './components/TrialSignupForm';
 import AdminDashboard from './components/AdminDashboard';
 import MetricsDashboard from './components/MetricsDashboard';
 import { WelcomeModal } from './components/WelcomeModal';
 import { OnboardingModal } from './components/OnboardingModal';
 import { OnboardingChecklist } from './components/OnboardingChecklist';
-import ContactUs from './components/ContactUs';
 import { Issue, CreateIssueRequest, UpdateIssueRequest, UserDetail, IssueWithHistory } from './services/api';
 import { api } from './services/apiFactory';
 
@@ -1241,10 +1239,6 @@ const ResetPasswordPage: FC = () => {
     return <ResetPasswordForm token={token} />;
 };
 
-const TrialSignupPage: FC = () => {
-    return <TrialSignupForm />;
-};
-
 // --- Main Dashboard Component ---
 const Dashboard: FC = () => {
     const { isAuthenticated, isLoading: authLoading, user, logout } = useAuth();
@@ -1559,51 +1553,9 @@ const Dashboard: FC = () => {
 const Footer: FC = () => {
     return (
         <footer className="bg-gray-800 text-white py-4 px-6 mt-auto">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center">
-                <div className="text-sm text-gray-300 mb-2 sm:mb-0">
-                    © 2025 FlowTracker. All rights reserved.
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-                    <a 
-                        href="/contact" 
-                        className="text-sm text-gray-300 hover:text-white transition-colors underline"
-                    >
-                        Contact Us
-                    </a>
-                    <a 
-                        href="/terms-of-service.html" 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-sm text-gray-300 hover:text-white transition-colors underline"
-                    >
-                        Terms of Service
-                    </a>
-                    <a 
-                        href="/privacy-policy.html" 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-sm text-gray-300 hover:text-white transition-colors underline"
-                    >
-                        Privacy Policy
-                    </a>
-                    <a 
-                        href="/service-level-agreement.html" 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-sm text-gray-300 hover:text-white transition-colors underline"
-                    >
-                        SLA
-                    </a>
-                    <a 
-                        href="/data-processing-agreement.html" 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-sm text-gray-300 hover:text-white transition-colors underline"
-                    >
-                        DPA
-                    </a>
-                </div>
-            </div>
+            <p className="max-w-7xl mx-auto text-sm text-gray-200">
+                FlowTracker is a prototype running on sample data. Changes are kept in memory only and are lost when you reload the page.
+            </p>
         </footer>
     );
 };
@@ -1617,11 +1569,8 @@ const App: FC = () => {
             <Router>
                 <Routes>
                     <Route path="/login" element={<LoginPage />} />
-                    <Route path="/signup" element={<TrialSignupPage />} />
-                    <Route path="/trial-signup" element={<TrialSignupPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
-                    <Route path="/contact" element={<ContactUs />} />
                     <Route 
                         path="/*" 
                         element={isAuthenticated ? <Dashboard /> : <LoginPage />} 

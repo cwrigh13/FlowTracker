@@ -57,3 +57,13 @@ yarn-debug.log
 .env.development.local
 .env.production.local
 temp
+
+# Secrets and local environment files (keep the example)
+.env*
+!.env.example
+*.env
+env.test
+
+# Build and deployment archives
+*.zip
+coverage

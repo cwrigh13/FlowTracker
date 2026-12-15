@@ -19,7 +19,6 @@ import usersRoutes from './routes/users';
 import librariesRoutes from './routes/libraries';
 import ilsRoutes from './routes/ils';
 import thirdPartyRoutes from './routes/third-party';
-import contactRoutes from './routes/contact';
 import metricsRoutes from './routes/metrics';
 
 // Import middleware
@@ -29,7 +28,7 @@ const app: Application = express();
 const PORT = process.env.PORT || 5000;
 
 // Create uploads directory if it doesn't exist
-const uploadsDir = path.join(__dirname, '../uploads/contact-attachments');
+const uploadsDir = path.join(__dirname, '../uploads');
 if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
 }
@@ -77,15 +76,6 @@ const apiLimiter = rateLimit({
 // Apply rate limiter to all API routes
 app.use('/api/', apiLimiter);
 
-// More strict rate limiting for contact form
-const contactLimiter = rateLimit({
-    windowMs: 60 * 60 * 1000, // 1 hour
-    max: 5, // Limit each IP to 5 contact form submissions per hour
-    message: 'Too many contact form submissions from this IP, please try again later.',
-    standardHeaders: true,
-    legacyHeaders: false,
-});
-
 // Health check endpoint
 app.get('/api/health', (req, res) => {
     res.json({
@@ -103,7 +93,6 @@ app.use('/api/users', usersRoutes);
 app.use('/api/libraries', librariesRoutes);
 app.use('/api/ils', ilsRoutes);
 app.use('/api/third-party', thirdPartyRoutes);
-app.use('/api/contact', contactLimiter, contactRoutes);
 app.use('/api/metrics', metricsRoutes);
 
 // Serve uploaded files (with authentication if needed)

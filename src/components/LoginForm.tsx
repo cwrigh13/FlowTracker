@@ -180,15 +180,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onForgotPasswor
                   Forgot your password?
                 </button>
               )}
-              <div className="text-sm text-gray-600">
-                Don't have an account?{' '}
-                <a
-                  href="/trial-signup"
-                  className="font-medium text-blue-600 hover:text-blue-500"
-                >
-                  Start your free trial
-                </a>
-              </div>
             </div>
           </div>
         </form>
