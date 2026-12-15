@@ -324,7 +324,7 @@ const CreateIssueModal = memo<CreateIssueModalProps>(({ setShowModal, handleCrea
         } finally {
             setIsSubmitting(false);
         }
-    }, [title, description, itemId, selectedCollection, issueType, collections, handleCreateIssue, setShowModal]);
+    }, [title, description, itemId, selectedCollection, selectedLocation, issueType, collections, handleCreateIssue, setShowModal]);
 
     const handleClose = useCallback(() => {
         if (!isSubmitting) {
@@ -543,7 +543,7 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
         } finally {
             setIsSubmitting(false);
         }
-    }, [title, description, itemId, priority, assignedTo, selectedCollection, issue, collections, handleUpdateIssue, setShowModal]);
+    }, [title, description, itemId, priority, assignedTo, selectedCollection, selectedLocation, issue, collections, handleUpdateIssue, setShowModal]);
 
     const handleClose = useCallback(() => {
         if (!isSubmitting) {
@@ -607,7 +607,7 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
         }
 
         // Basic URL validation
-        const urlPattern = /^(https?:\/\/)?([\da-z\.-]+)\.([a-z\.]{2,6})([\/\w \.-]*)*\/?$/;
+        const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/;
         if (!urlPattern.test(newUrl.trim())) {
             alert('Please enter a valid URL.');
             return;
@@ -1566,7 +1566,7 @@ const App: FC = () => {
 
     return (
         <div className="min-h-screen flex flex-col">
-            <Router>
+            <Router basename={import.meta.env.BASE_URL}>
                 <Routes>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />

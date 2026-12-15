@@ -14,8 +14,8 @@ type ActiveTab = 'overview' | 'performance' | 'trends' | 'collections';
 const MetricsDashboard: React.FC<MetricsDashboardProps> = ({ onBack }) => {
   const [dateRange, setDateRange] = useState<DateRangeOption>('30d');
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
-  const [customStartDate, setCustomStartDate] = useState<Date | undefined>();
-  const [customEndDate, setCustomEndDate] = useState<Date | undefined>();
+  const [customStartDate] = useState<Date | undefined>();
+  const [customEndDate] = useState<Date | undefined>();
 
   const dateRangeParams = useMemo(() => {
     if (dateRange === 'custom' && customStartDate && customEndDate) {
