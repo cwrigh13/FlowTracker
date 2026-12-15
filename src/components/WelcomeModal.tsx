@@ -32,7 +32,7 @@ export const WelcomeModal: FC = () => {
         <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-8 text-white">
           <h1 className="text-3xl font-bold mb-2">G'day, {user?.first_name}! 👋</h1>
           <p className="text-lg text-blue-50">
-            Welcome to FlowTracker—let's get your library tracking sorted.
+            Welcome to FlowTracker, a prototype for tracking repairs and suggestions.
           </p>
         </div>
 
