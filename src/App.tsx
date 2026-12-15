@@ -122,9 +122,11 @@ const getPriorityIcon = (priority: 'low' | 'medium' | 'high' | 'urgent'): string
 interface KanbanCardProps {
     issue: FrontendIssue;
     onEdit: (issue: FrontendIssue) => void;
+    columns: readonly string[];
+    onMove: (status: string, issueId: string) => void;
 }
 
-const KanbanCard = memo<KanbanCardProps>(({ issue, onEdit }) => {
+const KanbanCard = memo<KanbanCardProps>(({ issue, onEdit, columns, onMove }) => {
     const handleDragStart = useCallback((e: DragEvent<HTMLDivElement>) => {
         e.dataTransfer.setData("issueId", String(issue.id));
         e.dataTransfer.effectAllowed = "move";
@@ -154,21 +156,21 @@ const KanbanCard = memo<KanbanCardProps>(({ issue, onEdit }) => {
             
             {/* Priority and Assignment indicators */}
             <div className="flex items-center gap-2 mb-2">
-                <button 
+                <span 
                     className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold border ${getPriorityStyle(issue.priority)}`}
                     title={`Priority: ${issue.priority.charAt(0).toUpperCase() + issue.priority.slice(1)}`}
                 >
-                    <span>{getPriorityIcon(issue.priority)}</span>
-                    <span className="capitalize">{issue.priority}</span>
-                </button>
+                    <span aria-hidden="true">{getPriorityIcon(issue.priority)}</span>
+                    <span className="capitalize"><span className="sr-only">Priority: </span>{issue.priority}</span>
+                </span>
                 {issue.assignee && (
-                    <button 
+                    <span 
                         className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200"
                         title={`Assigned to: ${issue.assignee.first_name} ${issue.assignee.last_name}`}
                     >
-                        <span>👤</span>
-                        <span>{issue.assignee.first_name} {issue.assignee.last_name.split(' ')[0]}</span>
-                    </button>
+                        <span aria-hidden="true">👤</span>
+                        <span><span className="sr-only">Assigned to: </span>{issue.assignee.first_name} {issue.assignee.last_name.split(' ')[0]}</span>
+                    </span>
                 )}
             </div>
             
@@ -183,10 +185,24 @@ const KanbanCard = memo<KanbanCardProps>(({ issue, onEdit }) => {
                 ))}
                 {issue.location && (
                     <span className="text-xs font-semibold px-2 py-1 rounded-full bg-purple-100 text-purple-700">
-                        📍 {issue.location}
+                        <span aria-hidden="true">📍</span> <span className="sr-only">Location: </span>{issue.location}
                     </span>
                 )}
             </div>
+            {/* Keyboard and single-pointer alternative to dragging (WCAG 2.1.1, 2.5.7) */}
+            <label className="mt-3 block text-xs font-medium text-gray-700" htmlFor={`move-${issue.id}`}>
+                Move to
+            </label>
+            <select
+                id={`move-${issue.id}`}
+                value={issue.status}
+                onChange={(e) => onMove(e.target.value, String(issue.id))}
+                className="mt-1 w-full border border-gray-400 rounded-md p-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+                {columns.map(column => (
+                    <option key={column} value={column}>{column}</option>
+                ))}
+            </select>
         </div>
     );
 });
@@ -201,6 +217,7 @@ interface KanbanColumnProps {
     setDraggedOverColumn: (status: string | null) => void;
     setEditingIssue: (issue: FrontendIssue) => void;
     onDrop: (status: string, issueId: string) => void;
+    columns: readonly string[];
 }
 
 const KanbanColumn = memo<KanbanColumnProps>(({ 
@@ -209,7 +226,8 @@ const KanbanColumn = memo<KanbanColumnProps>(({
     draggedOverColumn, 
     setDraggedOverColumn, 
     setEditingIssue,
-    onDrop 
+    onDrop,
+    columns
 }) => {
     const issuesInColumn = issues.filter(issue => issue.status === status);
 
@@ -260,6 +278,8 @@ const KanbanColumn = memo<KanbanColumnProps>(({
                         key={issue.id} 
                         issue={issue} 
                         onEdit={setEditingIssue}
+                        columns={columns}
+                        onMove={onDrop}
                     />
                ))}
                 {draggedOverColumn === status && (
@@ -364,10 +384,10 @@ const CreateIssueModal = memo<CreateIssueModalProps>(({ setShowModal, handleCrea
                 </div>
                 <form onSubmit={handleSubmit}>
                     <div className="mb-4">
-                        <label className="block text-gray-700 font-medium mb-2">
+                        <label htmlFor="create-field-1" className="block text-gray-700 font-medium mb-2">
                             {issueType === 'suggestion' ? 'Item (if applicable)' : 'Issue Title'}
                         </label>
-                        <input 
+                        <input id="create-field-1" 
                             type="text" 
                             value={title} 
                             onChange={e => setTitle(e.target.value)} 
@@ -377,10 +397,10 @@ const CreateIssueModal = memo<CreateIssueModalProps>(({ setShowModal, handleCrea
                         />
                     </div>
                     <div className="mb-4">
-                        <label className="block text-gray-700 font-medium mb-2">
+                        <label htmlFor="create-field-2" className="block text-gray-700 font-medium mb-2">
                             {issueType === 'suggestion' ? 'Barcode (if applicable)' : 'Barcode'}
                         </label>
-                        <input 
+                        <input id="create-field-2" 
                             type="text" 
                             value={itemId} 
                             onChange={e => setItemId(e.target.value)} 
@@ -389,10 +409,10 @@ const CreateIssueModal = memo<CreateIssueModalProps>(({ setShowModal, handleCrea
                         />
                     </div>
                     <div className="mb-4">
-                        <label className="block text-gray-700 font-medium mb-2">
+                        <label htmlFor="create-field-3" className="block text-gray-700 font-medium mb-2">
                             {issueType === 'suggestion' ? 'What is your suggestion?' : 'Description'}
                         </label>
-                        <textarea 
+                        <textarea id="create-field-3" 
                             value={description} 
                             onChange={e => setDescription(e.target.value)} 
                             className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
@@ -401,15 +421,16 @@ const CreateIssueModal = memo<CreateIssueModalProps>(({ setShowModal, handleCrea
                         />
                     </div>
                     <div className="mb-4">
-                        <label className="block text-gray-700 font-medium mb-2">Collection</label>
-                        <div className="flex flex-wrap gap-2">
+                        <p id="create-collection-label" className="block text-gray-700 font-medium mb-2">Collection</p>
+                        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="create-collection-label">
                             {PREDETERMINED_LABELS.map(label => (
                                 <button
                                     key={label}
                                     type="button"
                                     onClick={() => handleCollectionSelect(label)}
                                     disabled={isSubmitting}
-                                    className={`px-3 py-1 rounded-full text-sm focus:outline-none transition-colors ${
+                                    aria-pressed={selectedCollection === label}
+                                    className={`px-3 py-1 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
                                         selectedCollection === label
                                             ? 'bg-blue-600 text-white font-semibold'
                                             : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
@@ -421,8 +442,8 @@ const CreateIssueModal = memo<CreateIssueModalProps>(({ setShowModal, handleCrea
                         </div>
                     </div>
                     <div className="mb-4">
-                        <label className="block text-gray-700 font-medium mb-2">Location</label>
-                        <select
+                        <label htmlFor="create-field-5" className="block text-gray-700 font-medium mb-2">Location</label>
+                        <select id="create-field-5"
                             value={selectedLocation}
                             onChange={(e) => setSelectedLocation(e.target.value)}
                             disabled={isSubmitting}
@@ -725,8 +746,8 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
                 {activeTab === 'edit' && (
                     <form onSubmit={handleSubmit}>
                         <div className="mb-4">
-                            <label className="block text-gray-700 font-medium mb-2">Issue Title</label>
-                            <input 
+                            <label htmlFor="edit-field-6" className="block text-gray-700 font-medium mb-2">Issue Title</label>
+                            <input id="edit-field-6" 
                                 type="text" 
                                 value={title} 
                                 onChange={e => setTitle(e.target.value)} 
@@ -736,8 +757,8 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
                             />
                         </div>
                         <div className="mb-4">
-                            <label className="block text-gray-700 font-medium mb-2">Barcode</label>
-                            <input 
+                            <label htmlFor="edit-field-7" className="block text-gray-700 font-medium mb-2">Barcode</label>
+                            <input id="edit-field-7" 
                                 type="text" 
                                 value={itemId} 
                                 onChange={e => setItemId(e.target.value)} 
@@ -746,8 +767,8 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
                             />
                         </div>
                         <div className="mb-4">
-                            <label className="block text-gray-700 font-medium mb-2">Description</label>
-                            <textarea 
+                            <label htmlFor="edit-field-8" className="block text-gray-700 font-medium mb-2">Description</label>
+                            <textarea id="edit-field-8" 
                                 value={description} 
                                 onChange={e => setDescription(e.target.value)} 
                                 className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
@@ -756,8 +777,8 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
                             />
                         </div>
                         <div className="mb-4">
-                            <label className="block text-gray-700 font-medium mb-2">Urgency Level</label>
-                            <select 
+                            <label htmlFor="edit-field-9" className="block text-gray-700 font-medium mb-2">Urgency Level</label>
+                            <select id="edit-field-9" 
                                 value={priority} 
                                 onChange={e => setPriority(e.target.value as 'low' | 'medium' | 'high' | 'urgent')} 
                                 className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
@@ -770,8 +791,8 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
                             </select>
                         </div>
                         <div className="mb-4">
-                            <label className="block text-gray-700 font-medium mb-2">Assigned To</label>
-                            <select 
+                            <label htmlFor="edit-field-10" className="block text-gray-700 font-medium mb-2">Assigned To</label>
+                            <select id="edit-field-10" 
                                 value={assignedTo} 
                                 onChange={e => setAssignedTo(e.target.value)} 
                                 className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
@@ -789,8 +810,8 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
                             </select>
                         </div>
                         <div className="mb-4">
-                            <label className="block text-gray-700 font-medium mb-2">Collection</label>
-                            <select
+                            <label htmlFor="edit-field-11" className="block text-gray-700 font-medium mb-2">Collection</label>
+                            <select id="edit-field-11"
                                 value={selectedCollection}
                                 onChange={(e) => setSelectedCollection(e.target.value)}
                                 disabled={isSubmitting}
@@ -805,8 +826,8 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
                             </select>
                         </div>
                         <div className="mb-4">
-                            <label className="block text-gray-700 font-medium mb-2">Location</label>
-                            <select
+                            <label htmlFor="edit-field-12" className="block text-gray-700 font-medium mb-2">Location</label>
+                            <select id="edit-field-12"
                                 value={selectedLocation}
                                 onChange={(e) => setSelectedLocation(e.target.value)}
                                 disabled={isSubmitting}
@@ -1369,11 +1390,6 @@ const Dashboard: FC = () => {
                 <div className="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 p-6 rounded-xl flex justify-center items-center mb-6 shadow-lg">
                 <div className="absolute inset-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 rounded-xl"></div>
                 <div className="relative z-10 flex items-center gap-3">
-                    <img 
-                        src="/flowtracker-logo.svg" 
-                        alt="FlowTracker Logo" 
-                        className="w-10 h-10 md:w-12 md:h-12"
-                    />
                     <h1 className="text-3xl md:text-4xl font-bold text-white tracking-wide">FlowTracker</h1>
                 </div>
                 <div className="absolute right-6 top-1/2 transform -translate-y-1/2 z-10 flex items-center gap-4">
@@ -1415,6 +1431,7 @@ const Dashboard: FC = () => {
             </div>
             <div className="mb-6 flex justify-center items-center gap-4 flex-wrap">
                 <button
+                    aria-pressed={viewType === 'problem'}
                     onClick={() => {
                         setViewType('problem');
                         setActiveFilter('All');
@@ -1429,6 +1446,7 @@ const Dashboard: FC = () => {
                     Problem Items
                 </button>
                 <button
+                    aria-pressed={viewType === 'suggestion'}
                     onClick={() => {
                         setViewType('suggestion');
                         setActiveFilter('All');
@@ -1454,6 +1472,7 @@ const Dashboard: FC = () => {
                     <button
                         key={option}
                         onClick={() => setActiveFilter(option)}
+                        aria-pressed={activeFilter === option}
                         className={`px-5 py-2 rounded-full text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
                             activeFilter === option
                                 ? 'bg-blue-600 text-white shadow-md'
@@ -1470,9 +1489,10 @@ const Dashboard: FC = () => {
                     <button
                         key={urgency}
                         onClick={() => setActiveUrgencyFilter(urgency)}
+                        aria-pressed={activeUrgencyFilter === urgency}
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 ${
                             activeUrgencyFilter === urgency
-                                ? 'bg-orange-600 text-white shadow-md'
+                                ? 'bg-orange-700 text-white shadow-md'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200 shadow-sm'
                         }`}
                     >
@@ -1486,9 +1506,10 @@ const Dashboard: FC = () => {
                     <button
                         key={category}
                         onClick={() => setActiveCategoryFilter(category)}
+                        aria-pressed={activeCategoryFilter === category}
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 ${
                             activeCategoryFilter === category
-                                ? 'bg-green-600 text-white shadow-md'
+                                ? 'bg-green-700 text-white shadow-md'
                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200 shadow-sm'
                         }`}
                     >
@@ -1502,6 +1523,7 @@ const Dashboard: FC = () => {
                     <button
                         key={branch}
                         onClick={() => setActiveBranchFilter(branch)}
+                        aria-pressed={activeBranchFilter === branch}
                         className={`px-4 py-2 rounded-full text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 ${
                             activeBranchFilter === branch
                                 ? 'bg-purple-600 text-white shadow-md'
@@ -1523,6 +1545,7 @@ const Dashboard: FC = () => {
                             setDraggedOverColumn={setDraggedOverColumn}
                             setEditingIssue={setEditingIssue}
                             onDrop={handleDrop}
+                            columns={currentColumns}
                         />
                     ))}
                 </div>
