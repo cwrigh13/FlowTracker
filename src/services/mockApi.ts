@@ -2,7 +2,7 @@
 import { UserDetail, CreateUserRequest, UpdateUserRequest, ApiResponse, Issue, CreateIssueRequest, UpdateIssueRequest, PaginatedResponse, IssueWithHistory } from './api';
 
 // Mock data
-let mockUsers: UserDetail[] = [
+const mockUsers: UserDetail[] = [
   {
     id: '1',
     email: 'admin@library.com',
@@ -63,7 +63,7 @@ let mockUsers: UserDetail[] = [
 let nextId = 6;
 
 // Mock issues data
-let mockIssues: Issue[] = [
+const mockIssues: Issue[] = [
   {
     id: '1',
     title: 'Broken printer in Computer Lab',
@@ -218,11 +218,9 @@ const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 // Mock API service class
 class MockApiService {
-  private baseURL: string;
   private token: string | null = null;
 
-  constructor(baseURL: string = 'http://localhost:3001') {
-    this.baseURL = baseURL;
+  constructor() {
     this.token = localStorage.getItem('auth_token');
   }
 
@@ -239,7 +237,6 @@ class MockApiService {
     }
 
     // Route to appropriate mock handler
-    const url = `${this.baseURL}${endpoint}`;
     
     if (endpoint === '/api/users' && options.method === 'GET') {
       return this.getUsers() as T;

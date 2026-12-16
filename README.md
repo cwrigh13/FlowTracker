@@ -1,186 +1,69 @@
-# FlowTracker - Library Items Issues Tracker
+# FlowTracker
 
-A modern Kanban board application to track issues and suggestions for a Library of Things. Built with React, TypeScript, and Tailwind CSS.
+A prototype Kanban board for tracking repairs and suggestions for Library of Things items (tools, instruments, technology that a library lends).
 
-## Features
+> **Prototype.** FlowTracker is a portfolio prototype, not an official service of any library or council. The front end runs entirely on sample data held in the browser. Nothing is saved: changes are lost when you reload the page.
 
-- **Drag & Drop Kanban Board**: Move issues between different status columns
-- **Issue Management**: Create, edit, and track issues with detailed information
-- **Collection Filtering**: Filter issues by different library collections
-- **Responsive Design**: Works on desktop and mobile devices
-- **Type Safety**: Built with TypeScript for better code reliability
-- **Modern UI**: Clean design with Tailwind CSS
-- **Cloud Deployment Ready**: Easy deployment to AWS Lightsail or Elastic Beanstalk
+Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages` branch)
 
-## Getting Started
+## What it does
 
-### Quick Demo
+- **Two boards.** *Problem Items* moves an issue through Newly Reported, Under Assessment, Awaiting Parts, In Repair and Resolved/Ready for Circulation. *Suggestions* moves a suggestion through Received, In Progress and Complete.
+- **Moving issues.** Drag a card to another column, or use the card's **Move to** list. The list works with a keyboard and a single pointer.
+- **Creating and editing tickets.** Title, barcode, description, urgency, assignee, collection and branch.
+- **Filtering.** By status, urgency, collection and branch.
+- **Reports and admin screens.** Metrics, charts and a team table, all calculated from the sample data.
+- **Onboarding.** A first-run welcome and step-by-step setup guide.
 
-Want to try FlowTracker without setting up a database? We have a demo environment ready to go!
+## What it does not do
 
-```powershell
-# Quick setup and start
-.\setup-demo.ps1
-.\start-demo.ps1
-```
+- **No saved data.** There is no server or database; the app always uses the mock API in `src/services/mockApi.ts`. The sample users, libraries and branches (for example "Riverside Central") are invented.
+- **No real sign-in.** Use **Fill Demo Credentials** on the sign-in page.
+- **No integrations.** There is no connection to a library management system (ILS), email service or file storage.
 
-Or run directly from the demo directory:
-```powershell
-cd demo
-.\setup-demo-simple.ps1
-.\start-demo-simple.ps1
-```
+## Run it locally
 
-See the [demo directory](./demo/) for more information and full documentation.
-
-### Prerequisites
-
-- Node.js (version 16 or higher)
-- npm or yarn
-- PostgreSQL (version 12 or higher) - for full installation
-
-### Installation
-
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-2. Start the development server:
-   ```bash
-   npm run dev
-   ```
-
-3. Open your browser and navigate to `http://localhost:3000`
-
-### Building for Production
+Requirements: Node.js 18 or later.
 
 ```bash
-npm run build
+git clone https://github.com/cwrigh13/FlowTracker.git
+cd FlowTracker
+npm install
+npm run dev
 ```
 
-The built files will be in the `dist` directory.
+The app opens at http://localhost:3000. Select **Fill Demo Credentials**, then **Sign in**.
 
-### Preview Production Build
+## Other commands
 
-```bash
-npm run preview
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Builds the app into `dist/` for https://cwrigh13.github.io/FlowTracker/ |
+| `npm run preview` | Serves the built app at http://localhost:4173/FlowTracker/ |
+| `npm test` | Runs the Vitest tests (sign-in form) |
+| `npx tsc --noEmit` | Type-checks the front end |
+| `npm run lint` | Runs ESLint |
+| `npm run deploy` | Builds and publishes `dist/` to the `gh-pages` branch |
+
+GitHub Actions is turned off for this account, so GitHub Pages publishes from the `gh-pages` branch. After the first `npm run deploy`, set **Settings > Pages > Source** to *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`.
+
+## Project structure
+
+```
+src/
+  App.tsx              Board, columns, cards, ticket forms, filters, routing
+  components/          Sign-in, password reset, reports, admin, onboarding
+  contexts/            Sign-in state and onboarding progress
+  hooks/               Data loading for issues, collections and metrics
+  services/mockApi.ts  Sample data and the mock API the app uses
+  services/api.ts      HTTP client for a server that was never built (not used)
+  test/                Vitest tests
 ```
 
-## Available Scripts
+## Built with
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint
+React 18, TypeScript, Vite 5, Tailwind CSS 3, React Router 7, Vitest.
 
-## Project Structure
+## Licence
 
-```
-├── demo/                  # Demo environment (setup, start, docs)
-├── backend/               # Backend API server
-│   ├── src/              # Backend source code
-│   └── database/         # Database schemas
-├── public/               # Static assets
-├── src/
-│   ├── components/       # React components
-│   ├── config/           # Configuration files
-│   ├── contexts/         # React contexts
-│   ├── hooks/            # Custom hooks
-│   ├── services/         # API services
-│   ├── App.tsx          # Main application component
-│   ├── main.tsx         # Application entry point
-│   └── index.css        # Global styles
-├── package.json         # Frontend dependencies
-├── vite.config.ts       # Vite configuration
-├── tsconfig.json        # TypeScript configuration
-├── setup-demo.ps1       # Demo setup launcher
-└── start-demo.ps1       # Demo start launcher
-```
-
-## Issue Status Workflow
-
-1. **Newly Reported** - Issues just submitted
-2. **Under Assessment** - Issues being evaluated
-3. **Awaiting Parts** - Issues waiting for parts/materials
-4. **In Repair** - Issues currently being fixed
-5. **Resolved/Ready for Circulation** - Issues completed and ready
-
-## Deployment
-
-### AWS Lightsail (Recommended)
-
-Deploy FlowTracker to AWS Lightsail for a simple, cost-effective production deployment.
-
-**Quick Start:**
-```powershell
-# Configure AWS CLI
-aws configure
-
-# Deploy (creates database + containers)
-.\deploy-lightsail.ps1
-```
-
-**Features:**
-- 💰 Starting at $25/month (predictable pricing)
-- 🚀 Deploy in 15-20 minutes
-- 📊 Managed PostgreSQL database
-- 🔒 Free SSL certificates
-- ⚖️ Built-in load balancing
-
-**Documentation:**
-- [Quick Start Guide](AWS_LIGHTSAIL_QUICK_START.md) - Get started in 15 minutes
-- [Complete Guide](AWS_LIGHTSAIL_GUIDE.md) - Detailed documentation
-- [README](AWS_LIGHTSAIL_README.md) - Commands and management
-- [Comparison](AWS_LIGHTSAIL_VS_BEANSTALK.md) - Lightsail vs Elastic Beanstalk
-
-### AWS Elastic Beanstalk
-
-For enterprise deployments with auto-scaling and advanced AWS integrations.
-
-**Documentation:**
-- [Elastic Beanstalk Guide](AWS_ELASTIC_BEANSTALK_GUIDE.md)
-- [Quick Start](AWS_QUICK_START.md)
-
-### Docker
-
-Run FlowTracker locally or on any Docker-compatible platform.
-
-```bash
-# Start all services
-docker-compose up
-
-# Or for production
-docker-compose -f docker-compose.prod.yml up
-```
-
-See [Docker Quick Start](QUICK_START_DOCKER.md) for more details.
-
-## Management
-
-### Lightsail Management
-
-```powershell
-# Check service status
-.\manage-lightsail.ps1 -Action status
-
-# View logs
-.\manage-lightsail.ps1 -Action logs -Container backend
-
-# View metrics
-.\manage-lightsail.ps1 -Action metrics -Hours 24
-
-# Scale service
-.\manage-lightsail.ps1 -Action scale -Scale 2
-
-# Create backup
-.\manage-lightsail.ps1 -Action backup
-```
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+MIT. See [LICENSE](LICENSE).

@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// https://vitejs.dev/config/
-export default defineConfig({
+// The production build is served from https://cwrigh13.github.io/FlowTracker/
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === 'build' || isPreview ? '/FlowTracker/' : '/',
   plugins: [react()],
   server: {
     port: 3000,
@@ -11,7 +12,5 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true
-  },
-  root: '.',
-  publicDir: 'public'
-})
+  }
+}))

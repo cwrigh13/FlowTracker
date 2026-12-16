@@ -187,18 +187,6 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                 </div>
               </div>
 
-              <div className="bg-green-50 border border-green-200 rounded-lg p-4 mt-4">
-                <div className="flex items-start gap-3">
-                  <span className="text-2xl">💡</span>
-                  <div>
-                    <p className="font-medium text-green-900 mb-1">Aussie Tip</p>
-                    <p className="text-sm text-green-700">
-                      Your data stays in Australia and complies with the Privacy Act 1988. 
-                      We'll never share your library information without your explicit consent.
-                    </p>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         );
@@ -321,7 +309,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                 <div>
                   <p className="font-medium text-yellow-900 mb-1">Pro Tip</p>
                   <p className="text-sm text-yellow-700">
-                    You can create issues from the mobile app too—perfect for when you spot problems while shelving!
+                    The layout works on a phone browser, so you can log an issue while shelving.
                   </p>
                 </div>
               </div>
@@ -384,7 +372,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="bg-purple-100 text-purple-600 rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 font-bold text-sm">4</span>
-                    <div>Drop it—done! Everyone on your team sees the update instantly</div>
+                    <div>Drop it, or choose a column from the card's Move to list</div>
                   </li>
                 </ol>
               </div>
@@ -436,7 +424,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                   <h3 className="font-semibold text-gray-800">Filter Buttons</h3>
                 </div>
                 <p className="text-sm text-gray-600 ml-11">
-                  Filter issues by status, urgency, collection type, or branch location—super handy when you've got lots of issues!
+                  Filter issues by status, urgency, collection type, or branch location to narrow a long list.
                 </p>
               </div>
 
@@ -568,7 +556,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
 
                 <div className="mt-6 p-4 bg-green-50 rounded-lg border border-green-200">
                   <p className="text-sm text-green-800">
-                    ✓ They'll receive an email with a link to join your library's FlowTracker account
+                    In this prototype no email is sent; the new user is added to the sample data only.
                   </p>
                 </div>
               </div>
@@ -616,7 +604,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                   FlowTracker In Your Pocket
                 </p>
                 <p className="text-gray-600">
-                  FlowTracker is mobile-responsive—access it from any device
+                  FlowTracker's layout adapts to phone and tablet screens
                 </p>
               </div>
 
@@ -640,8 +628,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                   <div className="flex items-start gap-3">
                     <span className="text-2xl">🔔</span>
                     <div>
-                      <strong className="text-gray-800">Get notifications</strong>
-                      <p className="text-sm text-gray-600">Stay updated on issue changes</p>
+                      <strong className="text-gray-800">Notifications (planned)</strong>
+                      <p className="text-sm text-gray-600">Not built in this prototype</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
@@ -720,21 +708,6 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
               </div>
             </div>
 
-            <div className="mt-8 bg-yellow-50 border border-yellow-200 rounded-lg p-6 max-w-lg mx-auto">
-              <div className="flex items-start gap-3">
-                <span className="text-2xl">💬</span>
-                <div className="text-left">
-                  <p className="font-medium text-yellow-900 mb-2">Need help?</p>
-                  <p className="text-sm text-yellow-700 mb-3">
-                    We're here to help! Our Australian support team is available during business hours.
-                  </p>
-                  <div className="space-y-1 text-sm text-yellow-800">
-                    <div>📧 <a href="mailto:support@flowtracker.au" className="underline">support@flowtracker.au</a></div>
-                    <div>💬 Live chat (bottom right corner)</div>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         );
 

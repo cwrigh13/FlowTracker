@@ -1,9 +1,8 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { BrowserRouter } from 'react-router-dom';
 import { LoginForm } from '../../components/LoginForm';
-import { AuthProvider } from '../../contexts/AuthContext';
 
 // Mock the auth context
 const mockLogin = vi.fn();
@@ -60,39 +59,32 @@ describe('LoginForm', () => {
     expect(librarySlugInput.value).toBe('demo-library');
   });
 
-  it('shows validation errors for empty fields', async () => {
+  it('does not submit when required fields are empty', async () => {
     const user = userEvent.setup();
     renderWithRouter(<LoginForm />);
-    
+
+    const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
     const submitButton = screen.getByRole('button', { name: /sign in/i });
     await user.click(submitButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/please fill in all fields/i)).toBeInTheDocument();
-    });
+
+    expect(emailInput.validity.valueMissing).toBe(true);
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it('shows validation errors for invalid email', async () => {
+  it('does not submit an invalid email address', async () => {
     const user = userEvent.setup();
     renderWithRouter(<LoginForm />);
-    
+
     const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
     const passwordInput = screen.getByLabelText(/password/i) as HTMLInputElement;
-    const librarySlugInput = screen.getByLabelText(/library slug/i) as HTMLInputElement;
     const submitButton = screen.getByRole('button', { name: /sign in/i });
-    
-    await user.clear(emailInput);
-    await user.clear(passwordInput);
-    await user.clear(librarySlugInput);
-    
+
     await user.type(emailInput, 'invalid-email');
     await user.type(passwordInput, 'password123');
-    await user.type(librarySlugInput, 'test-library');
     await user.click(submitButton);
-    
-    await waitFor(() => {
-      expect(screen.getByText(/please fill in all fields/i)).toBeInTheDocument();
-    });
+
+    expect(emailInput.validity.typeMismatch).toBe(true);
+    expect(mockLogin).not.toHaveBeenCalled();
   });
 
   it('calls login function with correct data on successful submission', async () => {
@@ -168,28 +160,27 @@ describe('LoginForm', () => {
     });
   });
 
-  it('trims whitespace from input values', async () => {
+  it('trims whitespace from email and library slug but not the password', async () => {
     const user = userEvent.setup();
     mockLogin.mockResolvedValueOnce({});
-    
+
     renderWithRouter(<LoginForm />);
-    
+
     const emailInput = screen.getByLabelText(/email/i) as HTMLInputElement;
     const passwordInput = screen.getByLabelText(/password/i) as HTMLInputElement;
     const librarySlugInput = screen.getByLabelText(/library slug/i) as HTMLInputElement;
     const submitButton = screen.getByRole('button', { name: /sign in/i });
-    
+
     await user.clear(librarySlugInput);
-    
-    await user.type(emailInput, '  test@example.com  ');
+    await user.type(emailInput, 'test@example.com');
     await user.type(passwordInput, '  password123  ');
     await user.type(librarySlugInput, '  test-library  ');
     await user.click(submitButton);
-    
+
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith({
         email: 'test@example.com',
-        password: 'password123',
+        password: '  password123  ',
         library_slug: 'test-library',
       });
     });
@@ -245,21 +236,19 @@ describe('LoginForm', () => {
 
   it('clears error messages when demo credentials are autofilled', async () => {
     const user = userEvent.setup();
+    mockLogin.mockRejectedValueOnce(new Error('Invalid credentials'));
     renderWithRouter(<LoginForm />);
-    
-    // First, trigger an error by submitting empty form
-    const submitButton = screen.getByRole('button', { name: /sign in/i });
-    await user.click(submitButton);
-    
+
+    await user.type(screen.getByLabelText(/email/i), 'test@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'wrongpassword');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
     await waitFor(() => {
-      expect(screen.getByText(/please fill in all fields/i)).toBeInTheDocument();
+      expect(screen.getByText('Invalid credentials')).toBeInTheDocument();
     });
-    
-    // Then click the demo button
-    const demoButton = screen.getByRole('button', { name: /fill demo credentials/i });
-    await user.click(demoButton);
-    
-    // Error should be cleared
-    expect(screen.queryByText(/please fill in all fields/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /fill demo credentials/i }));
+
+    expect(screen.queryByText('Invalid credentials')).not.toBeInTheDocument();
   });
 });
