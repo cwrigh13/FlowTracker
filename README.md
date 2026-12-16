@@ -17,10 +17,9 @@ Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages
 
 ## What it does not do
 
-- **No saved data.** There is no working backend; the app always uses the mock API in `src/services/mockApi.ts`. The sample users, libraries and branches (for example "Riverside Central") are invented.
+- **No saved data.** There is no server or database; the app always uses the mock API in `src/services/mockApi.ts`. The sample users, libraries and branches (for example "Riverside Central") are invented.
 - **No real sign-in.** Use **Fill Demo Credentials** on the sign-in page.
 - **No integrations.** There is no connection to a library management system (ILS), email service or file storage.
-- **Incomplete backend.** `backend/` is an unfinished Express and PostgreSQL API. It does not compile: the routes for authentication, issues, collections, users and libraries, the middleware and the database connection were never written. It is kept for reference only.
 
 ## Run it locally
 
@@ -57,9 +56,8 @@ src/
   contexts/            Sign-in state and onboarding progress
   hooks/               Data loading for issues, collections and metrics
   services/mockApi.ts  Sample data and the mock API the app uses
-  services/api.ts      Client for the unfinished backend (not used)
+  services/api.ts      HTTP client for a server that was never built (not used)
   test/                Vitest tests
-backend/               Unfinished Express and PostgreSQL API (does not compile)
 ```
 
 ## Built with
