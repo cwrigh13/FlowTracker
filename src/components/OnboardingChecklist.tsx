@@ -38,7 +38,7 @@ export const OnboardingChecklist: FC = () => {
       <div className="fixed bottom-6 right-6 z-40">
         <button
           onClick={() => setIsExpanded(true)}
-          className="bg-white rounded-lg px-4 py-3 shadow-lg hover:shadow-xl transition-all border-2 border-blue-200"
+          className="bg-white rounded-lg px-4 py-3 shadow-lg hover:shadow-xl transition-all border border-gray-200"
         >
           <div className="flex items-center gap-3">
             <div className="relative w-10 h-10">
@@ -80,12 +80,12 @@ export const OnboardingChecklist: FC = () => {
 
   return (
     <div className="fixed bottom-6 right-6 z-40 w-80">
-      <div className="bg-white rounded-xl shadow-2xl border-2 border-blue-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-4 text-white">
+        <div className="bg-gray-900 p-4 text-white">
           <div className="flex items-center justify-between mb-2">
             <h3 className="font-bold text-lg">
-              {isComplete ? '✓ All Set!' : 'Getting Started'}
+              {isComplete ? 'All set' : 'Getting Started'}
             </h3>
             <button
               onClick={() => setIsExpanded(false)}
@@ -153,7 +153,7 @@ export const OnboardingChecklist: FC = () => {
                 onClick={restartOnboarding}
                 className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors text-sm"
               >
-                🔄 Restart Tour
+                Restart Tour
               </button>
             ) : (
               <button

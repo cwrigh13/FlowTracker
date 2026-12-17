@@ -29,9 +29,9 @@ export const WelcomeModal: FC = () => {
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full overflow-hidden">
         {/* Header with Australian gradient */}
-        <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-8 text-white">
-          <h1 className="text-3xl font-bold mb-2">G'day, {user?.first_name}! 👋</h1>
-          <p className="text-lg text-blue-50">
+        <div className="border-b border-gray-200 p-6 text-gray-900">
+          <h1 className="text-xl font-semibold mb-1">G'day, {user?.first_name}</h1>
+          <p className="text-sm text-gray-500">
             Welcome to FlowTracker, a prototype for tracking repairs and suggestions.
           </p>
         </div>
@@ -52,9 +52,9 @@ export const WelcomeModal: FC = () => {
             {isAdmin && (
               <button
                 onClick={handleStartAdmin}
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-4 rounded-lg font-semibold text-lg hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg flex items-center justify-between"
+                className="w-full bg-gray-900 text-white px-4 py-3 rounded-md font-medium hover:bg-gray-700 transition-colors flex items-center justify-between"
               >
-                <span>🎯 Start Setup Guide (Admin)</span>
+                <span>Start Setup Guide (Admin)</span>
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
@@ -64,9 +64,9 @@ export const WelcomeModal: FC = () => {
             {isStaff && !isAdmin && (
               <button
                 onClick={handleStartStaff}
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-4 rounded-lg font-semibold text-lg hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg flex items-center justify-between"
+                className="w-full bg-gray-900 text-white px-4 py-3 rounded-md font-medium hover:bg-gray-700 transition-colors flex items-center justify-between"
               >
-                <span>🚀 Quick Start Guide (Staff)</span>
+                <span>Quick Start Guide (Staff)</span>
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
