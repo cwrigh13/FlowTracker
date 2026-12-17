@@ -86,18 +86,16 @@ const getLabelColour = (_label: string): string => {
 };
 
 // --- Helper for priority styling ---
-const getPriorityStyle = (priority: 'low' | 'medium' | 'high' | 'urgent'): string => {
+const getPriorityStyle = (priority: string) => {
     switch (priority) {
         case 'urgent':
-            return 'bg-red-50 text-red-700 border-red-200';
+            return 'bg-red-500';
         case 'high':
-            return 'bg-amber-50 text-amber-800 border-amber-200';
+            return 'bg-amber-400';
         case 'medium':
-            return 'bg-white text-gray-700 border-gray-300';
-        case 'low':
-            return 'bg-white text-gray-500 border-gray-300';
+            return 'bg-gray-400';
         default:
-            return 'bg-gray-100 text-gray-800 border-gray-200';
+            return 'bg-gray-300';
     }
 };
 
@@ -123,11 +121,11 @@ const KanbanCard = memo<KanbanCardProps>(({ issue, onEdit, columns, onMove }) =>
         <div
             draggable
             onDragStart={handleDragStart}
-            className="relative bg-white p-3 mb-2 rounded-md cursor-grab active:cursor-grabbing border border-gray-200 hover:border-gray-400 transition-colors"
+            className="group relative bg-white p-3.5 mb-2 rounded-lg cursor-grab active:cursor-grabbing border border-gray-200/80 shadow-sm hover:shadow-md hover:-translate-y-px transition duration-150"
         >
             <button 
                 onClick={handleEdit} 
-                className="absolute top-2 right-2 text-gray-400 hover:text-gray-900 p-1 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="absolute top-2.5 right-2.5 text-gray-300 group-hover:text-gray-500 hover:!text-gray-900 p-1 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
                 aria-label={`Edit issue: ${issue.title}`}
                 title="Edit this issue"
             >
@@ -138,47 +136,51 @@ const KanbanCard = memo<KanbanCardProps>(({ issue, onEdit, columns, onMove }) =>
             </button>
             
             {/* Priority and Assignment indicators */}
-            <div className="flex items-center gap-2 mb-2">
-                <span 
-                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium border ${getPriorityStyle(issue.priority)}`}
+            <div className="flex items-center gap-3 mb-2 pr-6">
+                <span
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700"
                     title={`Priority: ${issue.priority.charAt(0).toUpperCase() + issue.priority.slice(1)}`}
                 >
+                    <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${getPriorityStyle(issue.priority)}`}></span>
                     <span className="capitalize"><span className="sr-only">Priority: </span>{issue.priority}</span>
                 </span>
                 {issue.assignee && (
-                    <span 
-                        className="inline-flex items-center px-1.5 py-0.5 rounded text-xs text-gray-600 border border-gray-200"
+                    <span
+                        className="inline-flex items-center gap-1.5 text-xs text-gray-500"
                         title={`Assigned to: ${issue.assignee.first_name} ${issue.assignee.last_name}`}
                     >
+                        <span aria-hidden="true" className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-gray-900 text-[9px] font-semibold text-white">
+                            {issue.assignee.first_name.charAt(0)}{issue.assignee.last_name.charAt(0)}
+                        </span>
                         <span><span className="sr-only">Assigned to: </span>{issue.assignee.first_name} {issue.assignee.last_name.split(' ')[0]}</span>
                     </span>
                 )}
             </div>
             
-            <h4 className="text-sm font-semibold text-gray-900 pr-6 leading-snug">{issue.title}</h4>
-            <p className="text-xs text-gray-500 mt-1">Barcode: {issue.itemId}</p>
-            <p className="text-sm text-gray-500 mt-2">{issue.description}</p>
+            <h4 className="text-[15px] font-semibold text-gray-900 leading-snug tracking-tight">{issue.title}</h4>
+            <p className="text-xs text-gray-400 mt-1 tabular-nums">Barcode: {issue.itemId}</p>
+            <p className="text-sm text-gray-600 mt-2 leading-relaxed">{issue.description}</p>
             <div className="mt-3 flex flex-wrap gap-2">
                 {issue.labels.map(label => (
-                    <span key={label} className={`text-xs px-1.5 py-0.5 rounded ${getLabelColour(label)}`}>
+                    <span key={label} className={`text-xs px-2 py-0.5 rounded-full ${getLabelColour(label)}`}>
                         {label}
                     </span>
                 ))}
                 {issue.location && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">
                         <span aria-hidden="true"></span> <span className="sr-only">Location: </span>{issue.location}
                     </span>
                 )}
             </div>
             {/* Keyboard and single-pointer alternative to dragging (WCAG 2.1.1, 2.5.7) */}
-            <label className="mt-3 block text-xs text-gray-500" htmlFor={`move-${issue.id}`}>
+            <label className="sr-only" htmlFor={`move-${issue.id}`}>
                 Move to
             </label>
             <select
                 id={`move-${issue.id}`}
                 value={issue.status}
                 onChange={(e) => onMove(e.target.value, String(issue.id))}
-                className="mt-1 w-full border border-gray-300 rounded-md p-1 text-xs bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="mt-3 w-full border border-gray-200 rounded-md px-2 py-1.5 text-xs bg-gray-50 text-gray-600 hover:border-gray-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
             >
                 {columns.map(column => (
                     <option key={column} value={column}>{column}</option>
@@ -239,17 +241,17 @@ const KanbanColumn = memo<KanbanColumnProps>(({
 
     return (
         <div
-            className={`kanban-column rounded-lg p-2 flex-shrink-0 transition-colors duration-200 ${
-                draggedOverColumn === status ? 'bg-gray-100' : 'bg-gray-50'
+            className={`kanban-column rounded-xl p-2 flex-shrink-0 transition-colors duration-200 ${
+                draggedOverColumn === status ? 'bg-accent-50 ring-1 ring-accent-200' : 'bg-gray-100'
             }`}
             onDragOver={handleDragOver}
             onDrop={handleDrop}
             onDragEnter={handleDragEnter}
             onDragLeave={handleDragLeave}
         >
-            <div className="flex justify-between items-baseline px-2 pt-1 mb-3">
-                <h3 className="text-sm font-semibold text-gray-900">{status}</h3>
-                <span className="text-sm text-gray-500 tabular-nums">
+            <div className="flex justify-between items-center px-2 pt-1.5 mb-3">
+                <h3 className="text-sm font-semibold text-gray-900 tracking-tight">{status}</h3>
+                <span className="min-w-[22px] text-center rounded-full bg-white px-1.5 py-0.5 text-xs font-medium text-gray-600 shadow-sm tabular-nums">
                     {issuesInColumn.length}
                 </span>
             </div>
@@ -1366,38 +1368,52 @@ const Dashboard: FC = () => {
             <WelcomeModal />
             <OnboardingModal onCreateIssue={() => setShowModal(true)} />
             <OnboardingChecklist />
-            <div className="flex-1 p-4 sm:p-6 lg:p-8 bg-white">
-                <header className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4 mb-6">
-                    <h1 className="text-xl font-semibold text-gray-900">FlowTracker</h1>
-                    <div className="flex flex-wrap items-center gap-4 text-sm">
-                        <span className="text-gray-500">
-                            {user?.first_name} {user?.last_name}, {user?.library.name}
+            <div className="flex-1 p-4 sm:p-6 lg:p-8">
+                <header className="flex flex-wrap items-center justify-between gap-4 mb-8">
+                    <div className="flex items-center gap-2.5">
+                        <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-600 shadow-sm">
+                            <svg viewBox="0 0 16 16" className="h-4 w-4 text-white" fill="currentColor">
+                                <rect x="2" y="2.5" width="3" height="11" rx="1" />
+                                <rect x="6.5" y="2.5" width="3" height="7" rx="1" />
+                                <rect x="11" y="2.5" width="3" height="9" rx="1" />
+                            </svg>
                         </span>
+                        <h1 className="text-lg font-semibold tracking-tight text-gray-900">FlowTracker</h1>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1 text-sm">
                         {isAdmin && (
                             <>
-                                <button
-                                    onClick={() => setShowMetricsDashboard(true)}
-                                    className="text-gray-700 hover:text-gray-900 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-sm"
-                                >
+                                <button onClick={() => setShowMetricsDashboard(true)} className="rounded-md px-2.5 py-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500">
                                     Reports
                                 </button>
-                                <button
-                                    onClick={() => setShowAdminDashboard(true)}
-                                    className="text-gray-700 hover:text-gray-900 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-sm"
-                                >
+                                <button onClick={() => setShowAdminDashboard(true)} className="rounded-md px-2.5 py-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500">
                                     Admin
                                 </button>
                             </>
                         )}
-                        <button
-                            onClick={logout}
-                            className="text-gray-700 hover:text-gray-900 underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-sm"
-                        >
+                        <button onClick={logout} className="rounded-md px-2.5 py-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500">
                             Logout
+                        </button>
+                        <span
+                            className="ml-2 flex h-8 w-8 items-center justify-center rounded-full bg-gray-900 text-xs font-semibold text-white"
+                            title={`${user?.first_name} ${user?.last_name}, ${user?.library.name}`}
+                        >
+                            <span aria-hidden="true">{user?.first_name?.charAt(0)}{user?.last_name?.charAt(0)}</span>
+                            <span className="sr-only">{user?.first_name} {user?.last_name}, {user?.library.name}</span>
+                        </span>
+                        <button
+                            onClick={() => setShowModal(true)}
+                            className="ml-2 inline-flex items-center gap-1.5 rounded-lg bg-accent-600 px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:bg-accent-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500"
+                        >
+                            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                                <path d="M8 3v10M3 8h10" />
+                            </svg>
+                            New ticket
                         </button>
                     </div>
                 </header>
-            <div className="mb-6 flex items-center gap-2 flex-wrap">
+            <div className="mb-5 flex justify-center">
+            <div className="inline-flex items-center gap-1 rounded-full bg-gray-200/70 p-1">
                 <button
                     aria-pressed={viewType === 'problem'}
                     onClick={() => {
@@ -1405,10 +1421,10 @@ const Dashboard: FC = () => {
                         setActiveFilter('All');
                         setActiveCategoryFilter('All');
                     }}
-                    className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                    className={`px-5 py-1.5 rounded-full text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 ${
                         viewType === 'problem'
-                            ? 'bg-gray-900 text-white border-gray-900'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
+                            ? 'bg-white text-gray-900 shadow'
+                            : 'text-gray-500 hover:text-gray-900'
                     }`}
                 >
                     Problem Items
@@ -1420,94 +1436,85 @@ const Dashboard: FC = () => {
                         setActiveFilter('All');
                         setActiveCategoryFilter('All');
                     }}
-                    className={`px-3 py-1.5 rounded-md text-sm font-medium border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                    className={`px-5 py-1.5 rounded-full text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 ${
                         viewType === 'suggestion'
-                            ? 'bg-gray-900 text-white border-gray-900'
-                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
+                            ? 'bg-white text-gray-900 shadow'
+                            : 'text-gray-500 hover:text-gray-900'
                     }`}
                 >
                     Suggestions
                 </button>
-                <button 
-                    onClick={() => setShowModal(true)}
-                    className="ml-auto px-3 py-1.5 rounded-md text-sm font-medium border border-gray-900 bg-gray-900 text-white hover:bg-gray-700 transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                    New ticket
-                </button>
             </div>
-            <div className="flex items-center flex-wrap gap-1.5 mb-2">
-                <span className="w-20 shrink-0 text-xs text-gray-500">Status</span>
+            </div>
+            <div role="group" aria-label="Filter by status" className="flex justify-center items-center flex-wrap gap-1 mb-1.5">
                 {filterOptions.map(option => (
                     <button
                         key={option}
                         onClick={() => setActiveFilter(option)}
                         aria-pressed={activeFilter === option}
-                        className={`px-2.5 py-1 rounded-md text-sm border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                        className={`px-3 py-1 rounded-full text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 ${
                             activeFilter === option
-                                ? 'bg-gray-900 text-white border-gray-900'
-                                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
+                                ? 'bg-gray-900 text-white font-medium shadow-sm'
+                                : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900'
                         }`}
                     >
-                        {option}
+                        {option === 'All' ? 'All statuses' : option}
                     </button>
                 ))}
             </div>
             {/* Urgency Level Filter Buttons */}
-            <div className="flex items-center flex-wrap gap-1.5 mb-2">
-                <span className="w-20 shrink-0 text-xs text-gray-500">Priority</span>
+            <div role="group" aria-label="Filter by priority" className="flex justify-center items-center flex-wrap gap-1 mb-1.5">
                 {['All', 'Low', 'Medium', 'High', 'Urgent'].map(urgency => (
                     <button
                         key={urgency}
                         onClick={() => setActiveUrgencyFilter(urgency)}
                         aria-pressed={activeUrgencyFilter === urgency}
-                        className={`px-2.5 py-1 rounded-md text-sm border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                        className={`px-3 py-1 rounded-full text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 ${
                             activeUrgencyFilter === urgency
-                                ? 'bg-gray-900 text-white border-gray-900'
-                                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
+                                ? 'bg-gray-900 text-white font-medium shadow-sm'
+                                : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900'
                         }`}
                     >
-                        {urgency}
+                        {urgency === 'All' ? 'All priorities' : urgency}
                     </button>
                 ))}
             </div>
             {/* Category Filter Buttons */}
-            <div className="flex items-center flex-wrap gap-1.5 mb-2">
-                <span className="w-20 shrink-0 text-xs text-gray-500">Collection</span>
+            <div role="group" aria-label="Filter by collection" className="flex justify-center items-center flex-wrap gap-1 mb-1.5">
                 {['All', ...PREDETERMINED_LABELS].map(category => (
                     <button
                         key={category}
                         onClick={() => setActiveCategoryFilter(category)}
                         aria-pressed={activeCategoryFilter === category}
-                        className={`px-2.5 py-1 rounded-md text-sm border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                        className={`px-3 py-1 rounded-full text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 ${
                             activeCategoryFilter === category
-                                ? 'bg-gray-900 text-white border-gray-900'
-                                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
+                                ? 'bg-gray-900 text-white font-medium shadow-sm'
+                                : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900'
                         }`}
                     >
-                        {category}
+                        {category === 'All' ? 'All collections' : category}
                     </button>
                 ))}
             </div>
             {/* Library Branch Filter Buttons */}
-            <div className="flex items-center flex-wrap gap-1.5 mb-8">
-                <span className="w-20 shrink-0 text-xs text-gray-500">Branch</span>
+            <div role="group" aria-label="Filter by branch" className="flex justify-center items-center flex-wrap gap-1 mb-8">
                 {['All', ...LIBRARY_BRANCHES].map(branch => (
                     <button
                         key={branch}
                         onClick={() => setActiveBranchFilter(branch)}
                         aria-pressed={activeBranchFilter === branch}
-                        className={`px-2.5 py-1 rounded-md text-sm border transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 ${
+                        className={`px-3 py-1 rounded-full text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 ${
                             activeBranchFilter === branch
-                                ? 'bg-gray-900 text-white border-gray-900'
-                                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400'
+                                ? 'bg-gray-900 text-white font-medium shadow-sm'
+                                : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900'
                         }`}
                     >
-                        {branch}
+                        {branch === 'All' ? 'All branches' : branch}
                     </button>
                 ))}
             </div>
             <main className="flex-grow overflow-x-auto pb-4">
-                <div className="flex space-x-3 min-w-max">
+                <div className="flex space-x-3 min-w-max mx-auto w-max">
                     {filteredColumns.map(status => (
                         <KanbanColumn
                             key={status}
