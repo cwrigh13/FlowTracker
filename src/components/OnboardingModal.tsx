@@ -46,12 +46,12 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
   };
 
   const collectionOptions = [
-    { id: 'equipment', name: 'Equipment & Tools', icon: '🔧', description: 'Power tools, gardening equipment' },
-    { id: 'musical', name: 'Musical Instruments', icon: '🎸', description: 'Guitars, keyboards, drums' },
-    { id: 'tech', name: 'Digital & Tech', icon: '💻', description: '3D printers, cameras, laptops' },
-    { id: 'sports', name: 'Sports & Recreation', icon: '⚽', description: 'Bikes, sports equipment' },
-    { id: 'household', name: 'Household Items', icon: '🏠', description: 'Sewing machines, kitchen appliances' },
-    { id: 'other', name: 'Other', icon: '📦', description: 'Everything else' },
+    { id: 'equipment', name: 'Equipment & Tools', icon: '', description: 'Power tools, gardening equipment' },
+    { id: 'musical', name: 'Musical Instruments', icon: '', description: 'Guitars, keyboards, drums' },
+    { id: 'tech', name: 'Digital & Tech', icon: '', description: '3D printers, cameras, laptops' },
+    { id: 'sports', name: 'Sports & Recreation', icon: '', description: 'Bikes, sports equipment' },
+    { id: 'household', name: 'Household Items', icon: '', description: 'Sewing machines, kitchen appliances' },
+    { id: 'other', name: 'Other', icon: '', description: 'Everything else' },
   ];
 
   const renderStepContent = () => {
@@ -59,7 +59,6 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
       case 'welcome':
         return (
           <div className="text-center py-8">
-            <div className="text-6xl mb-6">👋</div>
             <h2 className="text-3xl font-bold text-gray-800 mb-4">
               {currentStepData.title}
             </h2>
@@ -114,7 +113,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
               </ul>
             </div>
             <div className="mt-6 text-sm text-gray-500">
-              ⏱️ Takes about {state.path === 'admin' ? '10-15' : '5-8'} minutes
+              ⏱ Takes about {state.path === 'admin' ? '10-15' : '5-8'} minutes
             </div>
           </div>
         );
@@ -174,7 +173,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                       }`}
                     >
                       <div className="text-2xl mb-1">
-                        {size === 'small' ? '🏘️' : size === 'medium' ? '🏙️' : '🌆'}
+                        {size === 'small' ? '' : size === 'medium' ? '' : ''}
                       </div>
                       <div className="capitalize text-sm">{size}</div>
                       <div className="text-xs text-gray-500 mt-1">
@@ -252,9 +251,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
             </h2>
             <p className="text-gray-600 mb-6">{currentStepData.description}</p>
 
-            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-8 border-2 border-blue-200">
+            <div className="rounded-xl p-8 border border-gray-200">
               <div className="text-center mb-6">
-                <div className="text-6xl mb-4">🎫</div>
                 <p className="text-gray-700 mb-4">
                   Creating issues is the heart of FlowTracker. Let's make your first one together!
                 </p>
@@ -305,7 +303,6 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
 
             <div className="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-4">
               <div className="flex items-start gap-3">
-                <span className="text-2xl">💡</span>
                 <div>
                   <p className="font-medium text-yellow-900 mb-1">Pro Tip</p>
                   <p className="text-sm text-yellow-700">
@@ -326,9 +323,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
             </h2>
             <p className="text-gray-600 mb-6">{currentStepData.description}</p>
 
-            <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-8 border-2 border-purple-200">
+            <div className="rounded-xl p-8 border border-gray-200">
               <div className="text-center mb-6">
-                <div className="text-6xl mb-4">🎯</div>
                 <p className="text-lg font-medium text-gray-800 mb-2">
                   The Magic of Drag-and-Drop
                 </p>
@@ -396,9 +392,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
 
             <div className="space-y-4">
               {/* Header */}
-              <div className="bg-gradient-to-r from-blue-100 to-indigo-100 rounded-lg p-4 border-2 border-blue-300">
+              <div className="rounded-lg p-4 border border-gray-200">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="text-2xl">📍</span>
                   <h3 className="font-semibold text-gray-800">Top Header</h3>
                 </div>
                 <p className="text-sm text-gray-600 ml-11">
@@ -407,9 +402,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
               </div>
 
               {/* View Switcher */}
-              <div className="bg-gradient-to-r from-green-100 to-emerald-100 rounded-lg p-4 border-2 border-green-300">
+              <div className="rounded-lg p-4 border border-gray-200">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="text-2xl">🔄</span>
                   <h3 className="font-semibold text-gray-800">View Switcher</h3>
                 </div>
                 <p className="text-sm text-gray-600 ml-11">
@@ -418,9 +412,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
               </div>
 
               {/* Filters */}
-              <div className="bg-gradient-to-r from-purple-100 to-pink-100 rounded-lg p-4 border-2 border-purple-300">
+              <div className="rounded-lg p-4 border border-gray-200">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="text-2xl">🔍</span>
                   <h3 className="font-semibold text-gray-800">Filter Buttons</h3>
                 </div>
                 <p className="text-sm text-gray-600 ml-11">
@@ -429,9 +422,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
               </div>
 
               {/* Kanban Board */}
-              <div className="bg-gradient-to-r from-yellow-100 to-orange-100 rounded-lg p-4 border-2 border-yellow-300">
+              <div className="rounded-lg p-4 border border-gray-200">
                 <div className="flex items-center gap-3 mb-2">
-                  <span className="text-2xl">📋</span>
                   <h3 className="font-semibold text-gray-800">Kanban Board</h3>
                 </div>
                 <p className="text-sm text-gray-600 ml-11">
@@ -450,9 +442,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
             </h2>
             <p className="text-gray-600 mb-6">{currentStepData.description}</p>
 
-            <div className="bg-gradient-to-br from-green-50 to-teal-50 rounded-xl p-8 border-2 border-green-200">
+            <div className="rounded-xl p-8 border border-gray-200">
               <div className="text-center mb-6">
-                <div className="text-6xl mb-4">🔍</div>
                 <p className="text-lg font-medium text-gray-800 mb-2">
                   Filters Are Your Best Mate
                 </p>
@@ -500,7 +491,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
 
                 <div className="mt-6 p-4 bg-blue-50 rounded-lg">
                   <p className="text-sm text-blue-800">
-                    💡 <strong>Pro tip:</strong> You can combine multiple filters! Try filtering by "Urgent" + "Equipment & Tools" + your branch.
+                     <strong>Pro tip:</strong> You can combine multiple filters! Try filtering by "Urgent" + "Equipment & Tools" + your branch.
                   </p>
                 </div>
               </div>
@@ -522,9 +513,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
             </h2>
             <p className="text-gray-600 mb-6">{currentStepData.description}</p>
 
-            <div className="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl p-8 border-2 border-indigo-200">
+            <div className="rounded-xl p-8 border border-gray-200">
               <div className="text-center mb-6">
-                <div className="text-6xl mb-4">👥</div>
                 <p className="text-lg font-medium text-gray-800 mb-2">
                   FlowTracker Works Best with Your Team
                 </p>
@@ -566,7 +556,6 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-white rounded-lg p-4 border-2 border-gray-200">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="text-2xl">👨‍💼</span>
                       <strong className="text-gray-800">Admin</strong>
                     </div>
                     <p className="text-sm text-gray-600">
@@ -575,7 +564,6 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                   </div>
                   <div className="bg-white rounded-lg p-4 border-2 border-gray-200">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="text-2xl">👨‍💻</span>
                       <strong className="text-gray-800">Staff</strong>
                     </div>
                     <p className="text-sm text-gray-600">
@@ -597,9 +585,8 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
             </h2>
             <p className="text-gray-600 mb-6">{currentStepData.description}</p>
 
-            <div className="bg-gradient-to-br from-teal-50 to-cyan-50 rounded-xl p-8 border-2 border-teal-200">
+            <div className="rounded-xl p-8 border border-gray-200">
               <div className="text-center mb-6">
-                <div className="text-6xl mb-4">📱</div>
                 <p className="text-lg font-medium text-gray-800 mb-2">
                   FlowTracker In Your Pocket
                 </p>
@@ -612,28 +599,24 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                 <h3 className="font-semibold text-gray-800 mb-4">What you can do on mobile:</h3>
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">
-                    <span className="text-2xl">📸</span>
                     <div>
                       <strong className="text-gray-800">Take photos of damage</strong>
                       <p className="text-sm text-gray-600">Snap a quick pic and attach it to the issue</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <span className="text-2xl">📊</span>
                     <div>
                       <strong className="text-gray-800">Update issue status</strong>
                       <p className="text-sm text-gray-600">Drag and drop works great on touchscreens</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <span className="text-2xl">🔔</span>
                     <div>
                       <strong className="text-gray-800">Notifications (planned)</strong>
                       <p className="text-sm text-gray-600">Not built in this prototype</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <span className="text-2xl">📍</span>
                     <div>
                       <strong className="text-gray-800">Report issues on the spot</strong>
                       <p className="text-sm text-gray-600">Found a problem while shelving? Create a ticket right away</p>
@@ -664,7 +647,6 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
       case 'complete':
         return (
           <div className="text-center py-8">
-            <div className="text-6xl mb-6">🎉</div>
             <h2 className="text-3xl font-bold text-gray-800 mb-4">
               You're All Set!
             </h2>
@@ -672,7 +654,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
               You've completed the FlowTracker tour. You're ready to start tracking issues like a pro!
             </p>
 
-            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-8 max-w-2xl mx-auto border-2 border-blue-200">
+            <div className="rounded-xl p-8 max-w-2xl mx-auto border border-gray-200">
               <h3 className="font-semibold text-gray-800 mb-4">Quick recap of what you learned:</h3>
               <div className="grid grid-cols-2 gap-4 text-left">
                 {state.steps.slice(1, -1).map((step) => (
@@ -726,7 +708,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
         {/* Progress bar */}
         <div className="bg-gray-200 h-2 rounded-t-xl overflow-hidden">
           <div
-            className="bg-gradient-to-r from-blue-600 to-indigo-600 h-full transition-all duration-500"
+            className="bg-gray-900 h-full transition-all duration-500"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -761,9 +743,9 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
             )}
             <button
               onClick={handleNext}
-              className="px-6 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg font-semibold hover:from-blue-700 hover:to-indigo-700 transition-all shadow-md hover:shadow-lg"
+              className="px-4 py-2 bg-gray-900 text-white rounded-md font-medium hover:bg-gray-700 transition-colors"
             >
-              {isLastStep ? '🎉 Finish Tour' : 'Next →'}
+              {isLastStep ? 'Finish Tour' : 'Next →'}
             </button>
           </div>
         </div>

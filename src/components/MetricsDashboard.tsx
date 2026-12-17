@@ -48,37 +48,37 @@ const MetricsDashboard: React.FC<MetricsDashboardProps> = ({ onBack }) => {
   };
 
   const tabs = [
-    { id: 'overview', label: 'Overview', icon: '📊' },
-    { id: 'performance', label: 'Team Performance', icon: '👥' },
-    { id: 'trends', label: 'Trends & Analysis', icon: '📈' },
-    { id: 'collections', label: 'Collections', icon: '📚' }
+    { id: 'overview', label: 'Overview' },
+    { id: 'performance', label: 'Team Performance' },
+    { id: 'trends', label: 'Trends & Analysis' },
+    { id: 'collections', label: 'Collections' }
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-white p-4 sm:p-6 lg:p-8">
       {/* Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl shadow-md p-6 mb-6">
+      <div className="border-b border-gray-200 pb-4 mb-6">
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
           <div className="flex-1">
             <div className="flex items-center gap-3 mb-2">
               <button
                 onClick={onBack}
-                className="text-white hover:text-gray-200 transition-colors"
+                className="text-gray-500 hover:text-gray-900 transition-colors"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
               </button>
-              <h1 className="text-3xl font-bold text-white">Reporting Dashboard</h1>
+              <h1 className="text-xl font-semibold text-gray-900">Reporting Dashboard</h1>
             </div>
-            <p className="text-white opacity-90 ml-9">
+            <p className="text-sm text-gray-500 ml-9">
               Real-time insights and analytics for your issue tracking system
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Date Range Selector */}
-            <div className="flex items-center bg-white bg-opacity-20 rounded-lg p-1">
+            <div className="flex items-center gap-1">
               {[
                 { value: '7d', label: '7 Days' },
                 { value: '30d', label: '30 Days' },
@@ -89,8 +89,8 @@ const MetricsDashboard: React.FC<MetricsDashboardProps> = ({ onBack }) => {
                   onClick={() => setDateRange(option.value as DateRangeOption)}
                   className={`px-3 py-1.5 rounded text-sm font-medium transition-all ${
                     dateRange === option.value
-                      ? 'bg-white text-blue-600 shadow'
-                      : 'text-white hover:bg-white hover:bg-opacity-10'
+                      ? 'bg-gray-900 text-white'
+                      : 'text-gray-600 hover:text-gray-900'
                   }`}
                 >
                   {option.label}
@@ -162,8 +162,7 @@ const MetricsDashboard: React.FC<MetricsDashboardProps> = ({ onBack }) => {
                 }`}
               >
                 <span className="flex items-center justify-center gap-2">
-                  <span>{tab.icon}</span>
-                  <span className="hidden sm:inline">{tab.label}</span>
+                  <span>{tab.label}</span>
                 </span>
               </button>
             ))}

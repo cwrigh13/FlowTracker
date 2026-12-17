@@ -19,42 +19,36 @@ const MetricsOverviewCards: React.FC<MetricsOverviewCardsProps> = ({ metrics, is
     {
       title: 'Avg Resolution Time',
       value: metrics ? formatHours(metrics.avg_resolution_hours) : '-',
-      icon: '⏱️',
       color: 'blue',
       description: 'Average time to resolve issues'
     },
     {
       title: 'Open Issues',
       value: metrics ? metrics.open_issues.toString() : '-',
-      icon: '📋',
       color: 'orange',
       description: `${metrics?.total_issues || 0} total issues`
     },
     {
       title: 'SLA Compliance',
       value: metrics ? formatPercent(metrics.sla_compliance) : '-',
-      icon: '✅',
       color: metrics && metrics.sla_compliance >= 90 ? 'green' : metrics && metrics.sla_compliance >= 75 ? 'yellow' : 'red',
       description: 'Issues resolved within SLA'
     },
     {
       title: 'Active Users',
       value: metrics ? metrics.active_users.toString() : '-',
-      icon: '👥',
       color: 'purple',
       description: 'Active in last 7 days'
     },
     {
       title: 'Resolved This Period',
       value: metrics ? metrics.resolved_this_period.toString() : '-',
-      icon: '🎯',
       color: 'green',
       description: 'Issues completed'
     },
     {
       title: 'First Response Time',
       value: metrics ? formatHours(metrics.avg_first_response_hours) : '-',
-      icon: '⚡',
       color: 'teal',
       description: 'Average time to first response'
     }
@@ -62,13 +56,13 @@ const MetricsOverviewCards: React.FC<MetricsOverviewCardsProps> = ({ metrics, is
 
   const getColorClasses = (color: string) => {
     const colors: Record<string, { bg: string; text: string; border: string }> = {
-      blue: { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' },
-      orange: { bg: 'bg-orange-50', text: 'text-orange-600', border: 'border-orange-200' },
-      green: { bg: 'bg-green-50', text: 'text-green-600', border: 'border-green-200' },
-      yellow: { bg: 'bg-yellow-50', text: 'text-yellow-600', border: 'border-yellow-200' },
-      red: { bg: 'bg-red-50', text: 'text-red-600', border: 'border-red-200' },
-      purple: { bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-200' },
-      teal: { bg: 'bg-teal-50', text: 'text-teal-600', border: 'border-teal-200' }
+      blue: { bg: 'bg-white', text: 'text-gray-900', border: 'border-gray-200' },
+      orange: { bg: 'bg-white', text: 'text-gray-900', border: 'border-gray-200' },
+      green: { bg: 'bg-white', text: 'text-gray-900', border: 'border-gray-200' },
+      yellow: { bg: 'bg-white', text: 'text-gray-900', border: 'border-gray-200' },
+      red: { bg: 'bg-white', text: 'text-red-600', border: 'border-gray-200' },
+      purple: { bg: 'bg-white', text: 'text-gray-900', border: 'border-gray-200' },
+      teal: { bg: 'bg-white', text: 'text-gray-900', border: 'border-gray-200' }
     };
     return colors[color] || colors.blue;
   };
@@ -94,15 +88,12 @@ const MetricsOverviewCards: React.FC<MetricsOverviewCardsProps> = ({ metrics, is
         return (
           <div
             key={index}
-            className={`bg-white rounded-xl shadow-md border ${colors.border} p-6 hover:shadow-lg transition-shadow`}
+            className={`bg-white rounded-lg border ${colors.border} p-4`}
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-2xl">{card.icon}</span>
-            </div>
             <h3 className="text-sm font-medium text-gray-600 mb-1">
               {card.title}
             </h3>
-            <div className={`text-3xl font-bold ${colors.text} mb-1`}>
+            <div className={`text-2xl font-semibold tabular-nums ${colors.text} mb-1`}>
               {card.value}
             </div>
             <p className="text-xs text-gray-500">

@@ -16,20 +16,20 @@ const IssueDistributionCharts: React.FC<IssueDistributionChartsProps> = ({
 }) => {
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
-      open: '#F59E0B',
-      in_progress: '#3B82F6',
-      resolved: '#10B981',
-      closed: '#6B7280'
+      open: '#18181b',
+      in_progress: '#52525b',
+      resolved: '#a1a1aa',
+      closed: '#d4d4d8'
     };
     return colors[status] || '#9CA3AF';
   };
 
   const getPriorityColor = (priority: string) => {
     const colors: Record<string, string> = {
-      urgent: '#DC2626',
-      high: '#F97316',
-      medium: '#FBBF24',
-      low: '#10B981'
+      urgent: '#b0372d',
+      high: '#18181b',
+      medium: '#71717a',
+      low: '#a1a1aa'
     };
     return colors[priority] || '#9CA3AF';
   };
@@ -188,10 +188,6 @@ const IssueDistributionCharts: React.FC<IssueDistributionChartsProps> = ({
                   <tr key={collection.collection_id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
-                        <div
-                          className="w-3 h-3 rounded-full mr-3"
-                          style={{ backgroundColor: collection.collection_color }}
-                        ></div>
                         <span className="text-sm font-medium text-gray-900">
                           {collection.collection_name}
                         </span>
@@ -214,7 +210,7 @@ const IssueDistributionCharts: React.FC<IssueDistributionChartsProps> = ({
                       <div className="flex items-center justify-center">
                         <div className="w-16 bg-gray-200 rounded-full h-2 mr-2">
                           <div
-                            className="bg-green-600 h-2 rounded-full"
+                            className="bg-gray-900 h-2 rounded-full"
                             style={{ width: `${resolutionRate}%` }}
                           ></div>
                         </div>
