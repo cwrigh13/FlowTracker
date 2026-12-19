@@ -23,7 +23,9 @@ body {
     margin: 0;
     padding: 0;
     color: #18181b;
-    background: #fff;
+    background: #f7f7f8;
+    letter-spacing: -0.006em;
+    font-feature-settings: 'cv11', 'ss01';
     -webkit-font-smoothing: antialiased;
 }
 
@@ -39,4 +41,8 @@ body {
 
 .main-title {
     font-weight: 600;
+}
+
+::selection {
+    background: #dfe7ff;
 }

@@ -15,9 +15,22 @@ const ink = {
   900: '#18181b',
   950: '#09090b',
 };
+// The single accent. Used for the primary action, focus rings and the logo mark.
+const accent = {
+  50: '#eef3ff',
+  100: '#dfe7ff',
+  200: '#c3d1ff',
+  300: '#9db2ff',
+  400: '#6f8cfb',
+  500: '#4568f5',
+  600: '#2f54eb',
+  700: '#2443c8',
+  800: '#2139a0',
+  900: '#1f327d',
+};
 const grey = {
-  50: '#fafafa',
-  100: '#f4f4f5',
+  50: '#f7f7f8',
+  100: '#f1f1f3',
   200: '#e4e4e7',
   300: '#d4d4d8',
   400: '#a1a1aa',
@@ -90,23 +103,27 @@ export default {
         green,
         emerald: green,
         red,
+        accent,
+      },
+      ringColor: {
+        blue: { 500: accent[500], 600: accent[500] },
       },
       fontFamily: {
-        sans: ['system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
       },
       borderRadius: {
-        md: '4px',
-        lg: '6px',
-        xl: '8px',
-        '2xl': '8px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        '2xl': '16px',
       },
       boxShadow: {
-        sm: 'none',
-        DEFAULT: 'none',
-        md: 'none',
-        lg: '0 8px 30px rgb(0 0 0 / 0.10)',
-        xl: '0 8px 30px rgb(0 0 0 / 0.12)',
-        '2xl': '0 8px 30px rgb(0 0 0 / 0.14)',
+        sm: '0 1px 2px rgb(16 24 40 / 0.05)',
+        DEFAULT: '0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.04)',
+        md: '0 2px 4px rgb(16 24 40 / 0.04), 0 6px 16px rgb(16 24 40 / 0.08)',
+        lg: '0 12px 32px rgb(16 24 40 / 0.12)',
+        xl: '0 16px 40px rgb(16 24 40 / 0.14)',
+        '2xl': '0 24px 60px rgb(16 24 40 / 0.18)',
       },
       scale: {
         105: '1',
