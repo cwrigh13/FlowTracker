@@ -1558,6 +1558,9 @@ const Footer: FC = () => {
             <p className="text-xs text-gray-500">
                 FlowTracker is a prototype running on sample data. Changes are kept in memory only and are lost when you reload the page.
             </p>
+            <p className="text-xs text-gray-500 mt-1">
+                Built by <a href="https://www.cwrigh13.com/" className="underline hover:text-gray-700">Court Laszlo Wright</a>
+            </p>
         </footer>
     );
 };
