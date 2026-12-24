@@ -64,6 +64,10 @@ src/
 
 React 18, TypeScript, Vite 5, Tailwind CSS 3, React Router 7, Vitest.
 
+## Author
+
+Built by [Court Laszlo Wright](https://www.cwrigh13.com/).
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
