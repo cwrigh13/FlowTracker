@@ -1,85 +1,36 @@
-// Sample data for the demo. Every library, branch, person, barcode and item here is invented.
+// The sample board. Every library, branch, person, barcode and item here is invented.
 // Dates are counted back from today so the board never looks years old.
-import type { Collection, Issue, IssueWithHistory, UserDetail } from '../services/api';
+import { isResolvedStatus } from '../services/tickets';
+import type { Library, Priority, Ticket, TicketType } from '../types';
 
-export const SAMPLE_COLLECTIONS: Collection[] = [
-  { id: '1', name: 'Toys', color: '#F59E0B' },
-  { id: '2', name: 'Puzzles & Games', color: '#10B981' },
-  { id: '3', name: 'Audio & Music', color: '#8B5CF6' },
-  { id: '4', name: 'Cameras & Projectors', color: '#3B82F6' },
-  { id: '5', name: 'Robotics & Coding', color: '#EF4444' },
-  { id: '6', name: 'Home Tech', color: '#0EA5E9' }
-];
-
-export const SAMPLE_BRANCHES = [
-  'Riverside Central',
-  'Oakwood Community',
-  'Heritage District',
-  'Bayview Heights',
-  'Westgate Plaza'
-];
+export const SAMPLE_LIBRARY: Library = {
+  name: 'Sample Library',
+  branches: [
+    { id: 'riverside', name: 'Riverside Central' },
+    { id: 'oakwood', name: 'Oakwood Community' },
+    { id: 'heritage', name: 'Heritage District' },
+    { id: 'bayview', name: 'Bayview Heights' },
+    { id: 'westgate', name: 'Westgate Plaza' }
+  ],
+  collections: [
+    { id: 'toys', name: 'Toys' },
+    { id: 'puzzles', name: 'Puzzles & Games' },
+    { id: 'audio', name: 'Audio & Music' },
+    { id: 'cameras', name: 'Cameras & Projectors' },
+    { id: 'robotics', name: 'Robotics & Coding' },
+    { id: 'home-tech', name: 'Home Tech' }
+  ],
+  staff: [
+    { id: '1', name: 'John Miller' },
+    { id: '2', name: 'Sarah Johnson' },
+    { id: '3', name: 'Mike Wilson' },
+    { id: '4', name: 'Emily Davis' }
+  ]
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const daysAgo = (days: number, now: Date): string => new Date(now.getTime() - days * DAY_MS).toISOString();
-
-export const createSampleUsers = (now = new Date()): UserDetail[] => [
-  {
-    id: '1',
-    email: 'admin@demo.com',
-    first_name: 'John',
-    last_name: 'Admin',
-    role: 'admin',
-    is_active: true,
-    last_login: daysAgo(0.1, now),
-    created_at: daysAgo(340, now),
-    updated_at: daysAgo(0.1, now)
-  },
-  {
-    id: '2',
-    email: 'staff1@library.com',
-    first_name: 'Sarah',
-    last_name: 'Johnson',
-    role: 'staff',
-    is_active: true,
-    last_login: daysAgo(0.8, now),
-    created_at: daysAgo(310, now),
-    updated_at: daysAgo(0.8, now)
-  },
-  {
-    id: '3',
-    email: 'staff2@library.com',
-    first_name: 'Mike',
-    last_name: 'Wilson',
-    role: 'staff',
-    is_active: true,
-    last_login: daysAgo(2, now),
-    created_at: daysAgo(270, now),
-    updated_at: daysAgo(2, now)
-  },
-  {
-    id: '4',
-    email: 'patron1@library.com',
-    first_name: 'Emily',
-    last_name: 'Davis',
-    role: 'patron',
-    is_active: true,
-    last_login: daysAgo(3, now),
-    created_at: daysAgo(250, now),
-    updated_at: daysAgo(3, now)
-  },
-  {
-    id: '5',
-    email: 'patron2@library.com',
-    first_name: 'David',
-    last_name: 'Brown',
-    role: 'patron',
-    is_active: false,
-    last_login: daysAgo(38, now),
-    created_at: daysAgo(220, now),
-    updated_at: daysAgo(38, now)
-  }
-];
 
 interface SampleTicket {
   title: string;
@@ -87,8 +38,8 @@ interface SampleTicket {
   barcode?: string;
   collection: string;
   branch: string;
-  type: Issue['type'];
-  priority: Issue['priority'];
+  type: TicketType;
+  priority: Priority;
   reporter: string;
   assignee?: string;
   /** Days allowed from the day it was reported. */
@@ -367,55 +318,33 @@ const SAMPLE_TICKETS: SampleTicket[] = [
   }
 ];
 
-const FINAL_STATUSES = [RESOLVED, 'Complete'];
+const idOf = (entries: Library['branches'], name: string) => entries.find(entry => entry.name === name)?.id;
 
-export const isResolvedStatus = (status: string): boolean => FINAL_STATUSES.includes(status);
-
-export const createSampleIssues = (now = new Date()): IssueWithHistory[] => {
-  const users = createSampleUsers(now);
-
-  const person = (id?: string) => {
-    const user = users.find(u => u.id === id);
-    return user && { id: user.id, first_name: user.first_name, last_name: user.last_name, email: user.email };
-  };
-
-  return SAMPLE_TICKETS.map((ticket, index) => {
-    const id = String(index + 1);
-    const [, reportedDaysAgo] = ticket.steps[0];
+export const createSampleTickets = (now = new Date()): Ticket[] =>
+  SAMPLE_TICKETS.map((ticket, index) => {
+    const reportedDaysAgo = ticket.steps[0][1];
     const [status, changedDaysAgo] = ticket.steps[ticket.steps.length - 1];
     const changedAt = daysAgo(changedDaysAgo, now);
 
     return {
-      id,
+      id: String(index + 1),
       title: ticket.title,
       description: ticket.description,
       item_id: ticket.barcode ?? '',
       status,
       priority: ticket.priority,
       type: ticket.type,
-      location: ticket.branch,
-      created_by: ticket.reporter,
+      branch_id: idOf(SAMPLE_LIBRARY.branches, ticket.branch),
+      collection_id: idOf(SAMPLE_LIBRARY.collections, ticket.collection),
       assigned_to: ticket.assignee,
       due_date: daysAgo(reportedDaysAgo - ticket.dueAfter, now),
       resolved_at: isResolvedStatus(status) ? changedAt : undefined,
       created_at: daysAgo(reportedDaysAgo, now),
       updated_at: changedAt,
-      creator: person(ticket.reporter),
-      assignee: person(ticket.assignee),
-      collections: SAMPLE_COLLECTIONS.filter(c => c.name === ticket.collection),
-      status_history: ticket.steps.map(([newStatus, stepDaysAgo], step) => {
-        const changer = step === 0 ? ticket.reporter : ticket.assignee ?? ticket.reporter;
-        return {
-          id: `${id}-history-${step + 1}`,
-          issue_id: id,
-          old_status: step === 0 ? undefined : ticket.steps[step - 1][0],
-          new_status: newStatus,
-          changed_by: changer,
-          reason: step === 0 ? 'Ticket created' : undefined,
-          created_at: daysAgo(stepDaysAgo, now),
-          changer: person(changer)
-        };
-      })
+      history: ticket.steps.map(([newStatus, stepDaysAgo], step) => ({
+        status: newStatus,
+        at: daysAgo(stepDaysAgo, now),
+        by: step === 0 ? ticket.reporter : ticket.assignee ?? ticket.reporter
+      }))
     };
   });
-};

@@ -1,17 +1,68 @@
 // Works out every number on the Reports screens from the tickets themselves.
-import type {
-  Collection,
-  CollectionStats,
-  IssueTrendsData,
-  IssueWithHistory,
-  MetricsOverview,
-  PriorityBreakdown,
-  ResolutionTimeData,
-  StatusDistribution,
-  TeamPerformanceData,
-  UserDetail,
-  WorkloadBalance
-} from './api';
+import { labelOf } from './library';
+import type { Entry, Priority, Ticket } from '../types';
+
+export interface Overview {
+  total: number;
+  open: number;
+  resolved_this_period: number;
+  avg_resolution_hours: number | null;
+  avg_first_response_hours: number | null;
+  /** Null when no resolved ticket had a due date. */
+  on_time_percent: number | null;
+  active_staff: number;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  assigned: number;
+  resolved: number;
+  open: number;
+  overdue: number;
+  avg_resolution_hours: number | null;
+}
+
+export interface TrendDay {
+  day: string;
+  created: number;
+  resolved: number;
+  net_change: number;
+}
+
+export interface StageCount {
+  stage: Stage;
+  count: number;
+  avg_age_days: number;
+}
+
+export interface PriorityCount {
+  priority: Priority;
+  open: number;
+  in_progress: number;
+  resolved: number;
+  total: number;
+  avg_resolution_hours: number | null;
+}
+
+export interface CollectionTotal {
+  id: string;
+  name: string;
+  total: number;
+  resolved: number;
+  open: number;
+  avg_resolution_hours: number | null;
+}
+
+export interface Workload {
+  id: string;
+  name: string;
+  current: number;
+  urgent: number;
+  overdue: number;
+  average: number;
+  level: 'above average' | 'about average' | 'below average';
+}
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -21,37 +72,29 @@ export interface DateRange {
   end: Date;
 }
 
-type Stage = 'open' | 'in_progress' | 'resolved';
+export type Stage = 'open' | 'in_progress' | 'resolved';
 
 const time = (date: string): number => new Date(date).getTime();
 
 const mean = (values: number[]): number | null =>
   values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 
-const percentile = (values: number[], fraction: number): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.max(0, Math.ceil(sorted.length * fraction) - 1)];
+const stageOf = (ticket: Ticket): Stage => {
+  if (ticket.resolved_at) return 'resolved';
+  return ticket.status === 'Newly Reported' || ticket.status === 'Received' ? 'open' : 'in_progress';
 };
 
-const stageOf = (issue: IssueWithHistory): Stage => {
-  if (issue.resolved_at) return 'resolved';
-  return issue.status === 'Newly Reported' || issue.status === 'Received' ? 'open' : 'in_progress';
-};
+const resolutionHours = (ticket: Ticket): number | null =>
+  ticket.resolved_at ? (time(ticket.resolved_at) - time(ticket.created_at)) / HOUR_MS : null;
 
-const resolutionHours = (issue: IssueWithHistory): number | null =>
-  issue.resolved_at ? (time(issue.resolved_at) - time(issue.created_at)) / HOUR_MS : null;
+const averageResolution = (tickets: Ticket[]): number | null =>
+  mean(tickets.map(resolutionHours).filter((hours): hours is number => hours !== null));
 
-const averageResolution = (issues: IssueWithHistory[]): number | null =>
-  mean(issues.map(resolutionHours).filter((hours): hours is number => hours !== null));
-
-const isOverdue = (issue: IssueWithHistory, now: Date): boolean =>
-  !issue.resolved_at && !!issue.due_date && time(issue.due_date) < now.getTime();
+const isOverdue = (ticket: Ticket, now: Date): boolean =>
+  !ticket.resolved_at && !!ticket.due_date && time(ticket.due_date) < now.getTime();
 
 const inRange = (date: string | undefined, { start, end }: DateRange): boolean =>
   !!date && time(date) >= start.getTime() && time(date) <= end.getTime();
-
-const latest = (dates: string[]): string => dates.reduce((a, b) => (time(a) > time(b) ? a : b));
-const earliest = (dates: string[]): string => dates.reduce((a, b) => (time(a) < time(b) ? a : b));
 
 /** The start of each local day in the range, oldest first. */
 const daysIn = ({ start, end }: DateRange): Date[] => {
@@ -67,97 +110,70 @@ const daysIn = ({ start, end }: DateRange): Date[] => {
 const sameDay = (date: string | undefined, day: Date): boolean =>
   !!date && new Date(date).toDateString() === day.toDateString();
 
-export const getOverview = (
-  issues: IssueWithHistory[],
-  users: UserDetail[],
-  range: DateRange,
-  now = new Date()
-): MetricsOverview => {
-  const resolved = issues.filter(issue => inRange(issue.resolved_at, range));
-  const withDueDate = resolved.filter(issue => issue.due_date);
-  const onTime = withDueDate.filter(issue => time(issue.resolved_at!) <= time(issue.due_date!));
-  const firstResponses = issues
-    .filter(issue => inRange(issue.created_at, range) && (issue.status_history?.length ?? 0) > 1)
-    .map(issue => (time(issue.status_history![1].created_at) - time(issue.created_at)) / HOUR_MS);
+export const getOverview = (tickets: Ticket[], range: DateRange, now = new Date()): Overview => {
+  const resolved = tickets.filter(ticket => inRange(ticket.resolved_at, range));
+  const withDueDate = resolved.filter(ticket => ticket.due_date);
+  const onTime = withDueDate.filter(ticket => time(ticket.resolved_at!) <= time(ticket.due_date!));
+  const firstResponses = tickets
+    .filter(ticket => inRange(ticket.created_at, range) && ticket.history.length > 1)
+    .map(ticket => (time(ticket.history[1].at) - time(ticket.created_at)) / HOUR_MS);
+  const lastWeek = tickets
+    .flatMap(ticket => ticket.history)
+    .filter(change => change.by && now.getTime() - time(change.at) <= 7 * DAY_MS);
 
   return {
-    total_issues: issues.length,
-    open_issues: issues.filter(issue => !issue.resolved_at).length,
+    total: tickets.length,
+    open: tickets.filter(ticket => !ticket.resolved_at).length,
     resolved_this_period: resolved.length,
     avg_resolution_hours: averageResolution(resolved),
     avg_first_response_hours: mean(firstResponses),
-    sla_compliance: withDueDate.length > 0 ? (onTime.length / withDueDate.length) * 100 : null,
-    active_users: users.filter(user => user.last_login && now.getTime() - time(user.last_login) <= 7 * DAY_MS).length
+    on_time_percent: withDueDate.length > 0 ? (onTime.length / withDueDate.length) * 100 : null,
+    active_staff: new Set(lastWeek.map(change => change.by)).size
   };
 };
 
-export const getResolutionTimes = (issues: IssueWithHistory[], range: DateRange): ResolutionTimeData[] =>
-  daysIn(range).flatMap(day => {
-    const hours = issues
-      .filter(issue => sameDay(issue.resolved_at, day))
-      .map(issue => resolutionHours(issue)!);
-    if (hours.length === 0) return [];
-    return [{
-      period: day.toISOString(),
-      issue_count: hours.length,
-      avg_resolution_hours: mean(hours)!,
-      median_resolution_hours: percentile(hours, 0.5),
-      p90_resolution_hours: percentile(hours, 0.9)
-    }];
-  });
-
-export const getTrends = (issues: IssueWithHistory[], range: DateRange): IssueTrendsData[] =>
+export const getTrends = (tickets: Ticket[], range: DateRange): TrendDay[] =>
   daysIn(range).map(day => {
-    const created = issues.filter(issue => sameDay(issue.created_at, day)).length;
-    const resolved = issues.filter(issue => sameDay(issue.resolved_at, day)).length;
-    return { period: day.toISOString(), created, resolved, net_change: created - resolved };
+    const created = tickets.filter(ticket => sameDay(ticket.created_at, day)).length;
+    const resolved = tickets.filter(ticket => sameDay(ticket.resolved_at, day)).length;
+    return { day: day.toISOString(), created, resolved, net_change: created - resolved };
   });
 
-const staffOnly = (users: UserDetail[]): UserDetail[] =>
-  users.filter(user => user.is_active && user.role !== 'patron');
+/** Current staff, and anyone since removed who still has tickets. */
+const team = (staff: Entry[], tickets: Ticket[]) =>
+  staff
+    .map(person => ({ person, assigned: tickets.filter(ticket => ticket.assigned_to === person.id) }))
+    .filter(({ person, assigned }) => !person.removed || assigned.length > 0);
 
-export const getTeamPerformance = (
-  issues: IssueWithHistory[],
-  users: UserDetail[],
-  now = new Date()
-): TeamPerformanceData[] =>
-  staffOnly(users).map(user => {
-    const assigned = issues.filter(issue => issue.assigned_to === user.id);
-    const resolved = assigned.filter(issue => issue.resolved_at);
+export const getTeam = (tickets: Ticket[], staff: Entry[], now = new Date()): TeamMember[] =>
+  team(staff, tickets).map(({ person, assigned }) => {
+    const resolved = assigned.filter(ticket => ticket.resolved_at);
     return {
-      user_id: user.id,
-      user_name: `${user.first_name} ${user.last_name}`,
-      role: user.role,
-      assigned_issues: assigned.length,
-      resolved_issues: resolved.length,
-      open_issues: assigned.length - resolved.length,
-      overdue_issues: assigned.filter(issue => isOverdue(issue, now)).length,
-      avg_resolution_hours: averageResolution(resolved),
-      last_activity: user.last_login ?? user.updated_at
+      id: person.id,
+      name: labelOf(person),
+      assigned: assigned.length,
+      resolved: resolved.length,
+      open: assigned.length - resolved.length,
+      overdue: assigned.filter(ticket => isOverdue(ticket, now)).length,
+      avg_resolution_hours: averageResolution(resolved)
     };
   });
 
-export const getStatusCounts = (issues: IssueWithHistory[], now = new Date()): StatusDistribution[] =>
+export const getStages = (tickets: Ticket[], now = new Date()): StageCount[] =>
   (['open', 'in_progress', 'resolved'] as const).flatMap(stage => {
-    const matching = issues.filter(issue => stageOf(issue) === stage);
+    const matching = tickets.filter(ticket => stageOf(ticket) === stage);
     if (matching.length === 0) return [];
     // A resolved ticket stops ageing on the day it was resolved.
     const ages = matching.map(
-      issue => ((issue.resolved_at ? time(issue.resolved_at) : now.getTime()) - time(issue.created_at)) / DAY_MS
+      ticket => ((ticket.resolved_at ? time(ticket.resolved_at) : now.getTime()) - time(ticket.created_at)) / DAY_MS
     );
-    return [{
-      status: stage,
-      count: matching.length,
-      avg_age_days: mean(ages)!,
-      oldest_issue_date: earliest(matching.map(issue => issue.created_at)),
-      most_recent_update: latest(matching.map(issue => issue.updated_at))
-    }];
+    return [{ stage, count: matching.length, avg_age_days: mean(ages)! }];
   });
 
-export const getPriorities = (issues: IssueWithHistory[]): PriorityBreakdown[] =>
+export const getPriorities = (tickets: Ticket[]): PriorityCount[] =>
   (['urgent', 'high', 'medium', 'low'] as const).map(priority => {
-    const matching = issues.filter(issue => issue.priority === priority);
-    const count = (stage: Stage) => matching.filter(issue => stageOf(issue) === stage).length;
+    const matching = tickets.filter(ticket => ticket.priority === priority);
+    const count = (stage: Stage) => matching.filter(ticket => stageOf(ticket) === stage).length;
     return {
       priority,
       open: count('open'),
@@ -168,45 +184,45 @@ export const getPriorities = (issues: IssueWithHistory[]): PriorityBreakdown[] =
     };
   });
 
-export const getCollectionTotals = (issues: IssueWithHistory[], collections: Collection[]): CollectionStats[] =>
-  collections.map(collection => {
-    const matching = issues.filter(issue => issue.collections?.some(c => c.id === collection.id));
-    const resolved = matching.filter(issue => issue.resolved_at);
+/** One row per collection, plus one for tickets with none, so the rows always add up to every ticket. */
+export const getCollectionTotals = (tickets: Ticket[], collections: Entry[]): CollectionTotal[] => {
+  const row = (id: string, name: string, matching: Ticket[]): CollectionTotal => {
+    const resolved = matching.filter(ticket => ticket.resolved_at);
     return {
-      collection_id: collection.id,
-      collection_name: collection.name,
-      collection_color: collection.color,
-      issue_count: matching.length,
-      resolved_count: resolved.length,
-      open_issues: matching.length - resolved.length,
-      avg_resolution_hours: averageResolution(resolved),
-      most_recent_issue: matching.length > 0 ? latest(matching.map(issue => issue.created_at)) : null
+      id,
+      name,
+      total: matching.length,
+      resolved: resolved.length,
+      open: matching.length - resolved.length,
+      avg_resolution_hours: averageResolution(resolved)
     };
-  });
+  };
+  const without = tickets.filter(ticket => !collections.some(collection => collection.id === ticket.collection_id));
+  return [
+    ...collections
+      .map(entry => ({ entry, total: row(entry.id, labelOf(entry), tickets.filter(t => t.collection_id === entry.id)) }))
+      .filter(({ entry, total }) => !entry.removed || total.total > 0)
+      .map(({ total }) => total),
+    ...(without.length > 0 ? [row('none', 'No collection', without)] : [])
+  ];
+};
 
-export const getWorkload = (
-  issues: IssueWithHistory[],
-  users: UserDetail[],
-  now = new Date()
-): WorkloadBalance[] => {
-  const current = staffOnly(users).map(user => ({
-    user,
-    assigned: issues.filter(issue => issue.assigned_to === user.id && !issue.resolved_at)
-  }));
+export const getWorkload = (tickets: Ticket[], staff: Entry[], now = new Date()): Workload[] => {
+  const current = team(staff, tickets.filter(ticket => !ticket.resolved_at));
   const average = mean(current.map(({ assigned }) => assigned.length)) ?? 0;
 
   return current
-    .map(({ user, assigned }): WorkloadBalance => ({
-      user_id: user.id,
-      user_name: `${user.first_name} ${user.last_name}`,
-      current_workload: assigned.length,
-      open_count: assigned.filter(issue => stageOf(issue) === 'open').length,
-      in_progress_count: assigned.filter(issue => stageOf(issue) === 'in_progress').length,
-      urgent_count: assigned.filter(issue => issue.priority === 'urgent').length,
-      overdue_count: assigned.filter(issue => isOverdue(issue, now)).length,
-      avg_workload: average,
-      workload_status:
-        assigned.length > average * 1.5 ? 'overloaded' : assigned.length < average * 0.5 ? 'underutilized' : 'balanced'
+    .map(({ person, assigned }): Workload => ({
+      id: person.id,
+      name: labelOf(person),
+      current: assigned.length,
+      urgent: assigned.filter(ticket => ticket.priority === 'urgent').length,
+      overdue: assigned.filter(ticket => isOverdue(ticket, now)).length,
+      average,
+      level:
+        assigned.length > average * 1.5 ? 'above average'
+        : assigned.length < average * 0.5 ? 'below average'
+        : 'about average'
     }))
-    .sort((a, b) => b.current_workload - a.current_workload);
+    .sort((a, b) => b.current - a.current);
 };
