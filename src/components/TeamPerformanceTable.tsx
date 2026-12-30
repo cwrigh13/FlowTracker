@@ -151,15 +151,6 @@ const TeamPerformanceTable: React.FC<TeamPerformanceTableProps> = ({ data, isLoa
                   <SortIcon active={sortKey === 'avg_resolution_hours'} />
                 </div>
               </th>
-              <th
-                onClick={() => handleSort('comments_posted')}
-                className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
-              >
-                <div className="flex items-center justify-center">
-                  Comments
-                  <SortIcon active={sortKey === 'comments_posted'} />
-                </div>
-              </th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
@@ -216,9 +207,6 @@ const TeamPerformanceTable: React.FC<TeamPerformanceTableProps> = ({ data, isLoa
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-900">
                     {member.avg_resolution_hours ? formatHours(member.avg_resolution_hours) : '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-600">
-                    {member.comments_posted}
                   </td>
                 </tr>
               );

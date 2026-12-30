@@ -29,6 +29,7 @@ export interface Issue {
   status: string;
   priority: 'low' | 'medium' | 'high' | 'urgent';
   type: 'problem' | 'suggestion';
+  location?: string;
   created_by: string;
   assigned_to?: string;
   due_date?: string;
@@ -79,6 +80,7 @@ export interface CreateIssueRequest {
   assigned_to?: string;
   due_date?: string;
   collection_ids?: string[];
+  location?: string;
 }
 
 export interface UpdateIssueRequest {
@@ -90,6 +92,7 @@ export interface UpdateIssueRequest {
   assigned_to?: string;
   due_date?: string;
   collection_ids?: string[];
+  location?: string;
 }
 
 // Metrics types
@@ -97,9 +100,9 @@ export interface MetricsOverview {
   total_issues: number;
   open_issues: number;
   resolved_this_period: number;
-  avg_resolution_hours: number;
-  avg_first_response_hours: number;
-  sla_compliance: number;
+  avg_resolution_hours: number | null;
+  avg_first_response_hours: number | null;
+  sla_compliance: number | null;
   active_users: number;
 }
 
@@ -119,8 +122,7 @@ export interface TeamPerformanceData {
   resolved_issues: number;
   open_issues: number;
   overdue_issues: number;
-  avg_resolution_hours: number;
-  comments_posted: number;
+  avg_resolution_hours: number | null;
   last_activity: string;
 }
 
@@ -145,7 +147,7 @@ export interface PriorityBreakdown {
   in_progress: number;
   resolved: number;
   total: number;
-  avg_resolution_hours: number;
+  avg_resolution_hours: number | null;
 }
 
 export interface CollectionStats {
@@ -155,8 +157,8 @@ export interface CollectionStats {
   issue_count: number;
   resolved_count: number;
   open_issues: number;
-  avg_resolution_hours: number;
-  most_recent_issue: string;
+  avg_resolution_hours: number | null;
+  most_recent_issue: string | null;
 }
 
 export interface WorkloadBalance {

@@ -13,6 +13,7 @@ import { OnboardingModal } from './components/OnboardingModal';
 import { OnboardingChecklist } from './components/OnboardingChecklist';
 import { Issue, CreateIssueRequest, UpdateIssueRequest, UserDetail, IssueWithHistory } from './services/api';
 import { api } from './services/apiFactory';
+import { SAMPLE_BRANCHES, SAMPLE_COLLECTIONS } from './data/sampleData';
 
 // --- Types ---
 interface FrontendIssue {
@@ -42,7 +43,7 @@ const convertBackendIssueToFrontend = (backendIssue: Issue): FrontendIssue => ({
     itemId: backendIssue.item_id || '',
     status: backendIssue.status,
     labels: backendIssue.collections?.map(c => c.name) || [],
-    location: (backendIssue as any).location, // Location field to be added to backend
+    location: backendIssue.location,
     type: backendIssue.type,
     priority: backendIssue.priority,
     assigned_to: backendIssue.assigned_to,
@@ -63,22 +64,9 @@ const SUGGESTION_COLUMNS = [
     "Complete",
 ] as const;
 
-const PREDETERMINED_LABELS = [
-    "Equipment & Tools",
-    "Musical Instruments", 
-    "Digital & Tech",
-    "In-House Items",
-    "Support Services",
-    "Other"
-] as const;
+const PREDETERMINED_LABELS = SAMPLE_COLLECTIONS.map(collection => collection.name);
 
-const LIBRARY_BRANCHES = [
-    "Riverside Central",
-    "Oakwood Community",
-    "Heritage District",
-    "Bayview Heights",
-    "Westgate Plaza"
-] as const;
+const LIBRARY_BRANCHES = SAMPLE_BRANCHES;
 
 // --- Helper for label colours ---
 const getLabelColour = (_label: string): string => {
@@ -158,7 +146,7 @@ const KanbanCard = memo<KanbanCardProps>(({ issue, onEdit, columns, onMove }) =>
             </div>
             
             <h4 className="text-[15px] font-semibold text-gray-900 leading-snug tracking-tight">{issue.title}</h4>
-            <p className="text-xs text-gray-400 mt-1 tabular-nums">Barcode: {issue.itemId}</p>
+            {issue.itemId && <p className="text-xs text-gray-400 mt-1 tabular-nums">Barcode: {issue.itemId}</p>}
             <p className="text-sm text-gray-600 mt-2 leading-relaxed">{issue.description}</p>
             <div className="mt-3 flex flex-wrap gap-2">
                 {issue.labels.map(label => (
@@ -255,7 +243,7 @@ const KanbanColumn = memo<KanbanColumnProps>(({
                     {issuesInColumn.length}
                 </span>
             </div>
-            <div className="h-full overflow-y-auto">
+            <div>
                {issuesInColumn.map(issue => (
                    <KanbanCard 
                         key={issue.id} 
@@ -336,8 +324,8 @@ const CreateIssueModal = memo<CreateIssueModalProps>(({ setShowModal, handleCrea
     }, [isSubmitting, setShowModal]);
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10">
-            <div className="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-10 p-4">
+            <div className="bg-white p-6 sm:p-8 rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
                 <h2 className="text-2xl font-bold mb-4 text-center">Create a Ticket</h2>
                 <div className="flex justify-center gap-2 mb-6">
                     <button
@@ -491,7 +479,7 @@ const EditIssueModal = memo<EditIssueModalProps>(({ issue, setShowModal, handleU
     const [newUrl, setNewUrl] = useState('');
     const [newUrlTitle, setNewUrlTitle] = useState('');
     
-    const initialCollection = issue.labels.find(l => PREDETERMINED_LABELS.includes(l as any)) || '';
+    const initialCollection = issue.labels.find(l => PREDETERMINED_LABELS.includes(l)) || '';
     const [selectedCollection, setSelectedCollection] = useState(initialCollection);
     const [selectedLocation, setSelectedLocation] = useState(issue.location || '');
 
@@ -1291,6 +1279,11 @@ const Dashboard: FC = () => {
             // Apply urgency filter
             if (activeUrgencyFilter === 'All') return true;
             return issue.priority === activeUrgencyFilter.toLowerCase();
+        })
+        .filter(issue => {
+            // Apply branch filter
+            if (activeBranchFilter === 'All') return true;
+            return issue.location === activeBranchFilter;
         });
 
     const handleDrop = useCallback(async (newStatus: string, issueId: string) => {

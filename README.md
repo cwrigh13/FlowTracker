@@ -1,6 +1,6 @@
 # FlowTracker
 
-A prototype Kanban board for tracking repairs and suggestions for Library of Things items (tools, instruments, technology that a library lends).
+A prototype Kanban board for tracking repairs and suggestions for Library of Things items: the toys, puzzles, games and electronic equipment that a library lends.
 
 > **Prototype.** FlowTracker is a portfolio prototype, not an official service of any library or council. The front end runs entirely on sample data held in the browser. Nothing is saved: changes are lost when you reload the page.
 
@@ -12,12 +12,13 @@ Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages
 - **Moving issues.** Drag a card to another column, or use the card's **Move to** list. The list works with a keyboard and a single pointer.
 - **Creating and editing tickets.** Title, barcode, description, urgency, assignee, collection and branch.
 - **Filtering.** By status, urgency, collection and branch.
-- **Reports and admin screens.** Metrics, charts and a team table, all calculated from the sample data.
+- **Item history.** Every ticket raised against the same barcode, with who moved it and when.
+- **Reports and admin screens.** Metrics, charts and a team table, all calculated from the sample tickets.
 - **Onboarding.** A first-run welcome and step-by-step setup guide.
 
 ## What it does not do
 
-- **No saved data.** There is no server or database; the app always uses the mock API in `src/services/mockApi.ts`. The sample users, libraries and branches (for example "Riverside Central") are invented.
+- **No saved data.** There is no server or database; the app always uses the mock API in `src/services/mockApi.ts`. The sample items, barcodes, people, libraries and branches (for example "Riverside Central") are invented. They live in `src/data/sampleData.ts`.
 - **No real sign-in.** Use **Fill Demo Credentials** on the sign-in page.
 - **No integrations.** There is no connection to a library management system (ILS), email service or file storage.
 
@@ -40,7 +41,7 @@ The app opens at http://localhost:3000. Select **Fill Demo Credentials**, then *
 | --- | --- |
 | `npm run build` | Builds the app into `dist/` for https://cwrigh13.github.io/FlowTracker/ |
 | `npm run preview` | Serves the built app at http://localhost:4173/FlowTracker/ |
-| `npm test` | Runs the Vitest tests (sign-in form) |
+| `npm test` | Runs the Vitest tests |
 | `npx tsc --noEmit` | Type-checks the front end |
 | `npm run lint` | Runs ESLint |
 | `npm run deploy` | Builds and publishes `dist/` to the `gh-pages` branch |
@@ -55,7 +56,9 @@ src/
   components/          Sign-in, password reset, reports, admin, onboarding
   contexts/            Sign-in state and onboarding progress
   hooks/               Data loading for issues, collections and metrics
-  services/mockApi.ts  Sample data and the mock API the app uses
+  data/sampleData.ts   Sample items, collections, branches and people
+  services/mockApi.ts  The mock API the app uses
+  services/metrics.ts  Works out the report numbers from the tickets
   services/api.ts      HTTP client for a server that was never built (not used)
   test/                Vitest tests
 ```

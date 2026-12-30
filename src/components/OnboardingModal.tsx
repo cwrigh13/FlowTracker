@@ -46,12 +46,12 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
   };
 
   const collectionOptions = [
-    { id: 'equipment', name: 'Equipment & Tools', icon: '', description: 'Power tools, gardening equipment' },
-    { id: 'musical', name: 'Musical Instruments', icon: '', description: 'Guitars, keyboards, drums' },
-    { id: 'tech', name: 'Digital & Tech', icon: '', description: '3D printers, cameras, laptops' },
-    { id: 'sports', name: 'Sports & Recreation', icon: '', description: 'Bikes, sports equipment' },
-    { id: 'household', name: 'Household Items', icon: '', description: 'Sewing machines, kitchen appliances' },
-    { id: 'other', name: 'Other', icon: '', description: 'Everything else' },
+    { id: 'toys', name: 'Toys', icon: '', description: 'Train sets, marble runs, dress-ups' },
+    { id: 'puzzles', name: 'Puzzles & Games', icon: '', description: 'Jigsaws, board games, floor puzzles' },
+    { id: 'audio', name: 'Audio & Music', icon: '', description: 'Karaoke machines, keyboards, recorders' },
+    { id: 'cameras', name: 'Cameras & Projectors', icon: '', description: 'Digital cameras, mini projectors' },
+    { id: 'robotics', name: 'Robotics & Coding', icon: '', description: 'Coding robots, electronics kits' },
+    { id: 'home-tech', name: 'Home Tech', icon: '', description: 'Power meters, thermal cameras' },
   ];
 
   const renderStepContent = () => {
@@ -341,14 +341,14 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                   <div className="bg-yellow-100 border-2 border-yellow-400 rounded-lg p-3 text-center">
                     <div className="text-xs font-semibold text-yellow-700 mb-1">Newly Reported</div>
                     <div className="bg-white rounded p-2 text-xs">
-                      <div className="font-medium">Broken Drill</div>
+                      <div className="font-medium">Broken Train Set</div>
                     </div>
                   </div>
                   <div className="text-3xl">→</div>
                   <div className="bg-blue-100 border-2 border-blue-400 rounded-lg p-3 text-center">
                     <div className="text-xs font-semibold text-blue-700 mb-1">In Repair</div>
                     <div className="bg-white rounded p-2 text-xs">
-                      <div className="font-medium">Broken Drill</div>
+                      <div className="font-medium">Broken Train Set</div>
                     </div>
                   </div>
                 </div>
@@ -465,7 +465,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
                   </div>
                   <div className="flex items-start gap-3">
                     <div className="bg-blue-100 text-blue-600 rounded-lg px-3 py-1 text-sm font-semibold">
-                      Equipment & Tools
+                      Toys
                     </div>
                     <div className="flex-1">
                       <p className="text-sm text-gray-700">Focus on a specific collection type</p>
@@ -491,7 +491,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onCreateIssue }) => 
 
                 <div className="mt-6 p-4 bg-blue-50 rounded-lg">
                   <p className="text-sm text-blue-800">
-                     <strong>Pro tip:</strong> You can combine multiple filters! Try filtering by "Urgent" + "Equipment & Tools" + your branch.
+                     <strong>Pro tip:</strong> You can combine multiple filters! Try filtering by "Urgent" + "Toys" + your branch.
                   </p>
                 </div>
               </div>
