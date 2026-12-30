@@ -7,13 +7,14 @@ interface MetricsOverviewCardsProps {
 }
 
 const MetricsOverviewCards: React.FC<MetricsOverviewCardsProps> = ({ metrics, isLoading }) => {
-  const formatHours = (hours: number) => {
+  const formatHours = (hours: number | null) => {
+    if (hours === null) return '-';
     if (hours < 1) return `${Math.round(hours * 60)}m`;
     if (hours < 24) return `${hours.toFixed(1)}h`;
     return `${(hours / 24).toFixed(1)}d`;
   };
 
-  const formatPercent = (percent: number) => `${percent.toFixed(1)}%`;
+  const formatPercent = (percent: number | null) => (percent === null ? '-' : `${percent.toFixed(1)}%`);
 
   const cards = [
     {
@@ -31,8 +32,8 @@ const MetricsOverviewCards: React.FC<MetricsOverviewCardsProps> = ({ metrics, is
     {
       title: 'SLA Compliance',
       value: metrics ? formatPercent(metrics.sla_compliance) : '-',
-      color: metrics && metrics.sla_compliance >= 90 ? 'green' : metrics && metrics.sla_compliance >= 75 ? 'yellow' : 'red',
-      description: 'Issues resolved within SLA'
+      color: metrics && metrics.sla_compliance !== null && metrics.sla_compliance < 75 ? 'red' : 'green',
+      description: 'Resolved by their due date'
     },
     {
       title: 'Active Users',
