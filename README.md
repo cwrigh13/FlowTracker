@@ -2,25 +2,28 @@
 
 A prototype Kanban board for tracking repairs and suggestions for Library of Things items: the toys, puzzles, games and electronic equipment that a library lends.
 
-> **Prototype.** FlowTracker is a portfolio prototype, not an official service of any library or council. The front end runs entirely on sample data held in the browser. Nothing is saved: changes are lost when you reload the page.
+> **Prototype.** FlowTracker is not an official service of any library or council. A library can set up its own name, branches, collections and staff, but **tickets are not saved yet**: they disappear when you reload the page.
 
 Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages` branch)
 
 ## What it does
 
+- **Library setup.** A form for the library's name, branches, collections and staff. Renaming one updates every ticket that uses it. Removing one keeps its name on existing tickets, marked "(removed)", and takes it out of the choices for new ones.
 - **Two boards.** *Problem Items* moves an issue through Newly Reported, Under Assessment, Awaiting Parts, In Repair and Resolved/Ready for Circulation. *Suggestions* moves a suggestion through Received, In Progress and Complete.
-- **Moving issues.** Drag a card to another column, or use the card's **Move to** list. The list works with a keyboard and a single pointer.
-- **Creating and editing tickets.** Title, barcode, description, urgency, assignee, collection and branch.
-- **Filtering.** By status, urgency, collection and branch.
-- **Item history.** Every ticket raised against the same barcode, with who moved it and when.
-- **Reports and admin screens.** Metrics, charts and a team table, all calculated from the sample tickets.
-- **Onboarding.** A first-run welcome and step-by-step setup guide.
+- **Moving tickets.** Drag a card to another column, or use the list on the card. The list works with a keyboard and a single pointer.
+- **Creating and editing tickets.** Title, barcode, details, priority, assignee, collection and branch.
+- **Filtering.** By status, priority, collection and branch.
+- **Item history.** Every ticket raised against the same barcode, with when it moved and who was chosen under **Working as**.
+- **Reports.** All worked out from the tickets on the board.
+
+The demo opens on a sample board. Its items, barcodes, people, library and branches are invented and live in `src/data/sampleData.ts`.
 
 ## What it does not do
 
-- **No saved data.** There is no server or database; the app always uses the mock API in `src/services/mockApi.ts`. The sample items, barcodes, people, libraries and branches (for example "Riverside Central") are invented. They live in `src/data/sampleData.ts`.
-- **No real sign-in.** Use **Fill Demo Credentials** on the sign-in page.
-- **No integrations.** There is no connection to a library management system (ILS), email service or file storage.
+- **No saved tickets.** They are held in memory. Only the setup is kept, in the browser's local storage on that one computer.
+- **No accounts or passwords.** Anyone who opens the page can use it. **Working as** is a label for the history, not a sign-in.
+- **No file attachments or emails.**
+- **No link to a library management system (ILS).**
 
 ## Run it locally
 
@@ -33,7 +36,7 @@ npm install
 npm run dev
 ```
 
-The app opens at http://localhost:3000. Select **Fill Demo Credentials**, then **Sign in**.
+The app opens at http://localhost:3000.
 
 ## Other commands
 
@@ -52,20 +55,25 @@ GitHub Actions is turned off for this account, so GitHub Pages publishes from th
 
 ```
 src/
-  App.tsx              Board, columns, cards, ticket forms, filters, routing
-  components/          Sign-in, password reset, reports, admin, onboarding
-  contexts/            Sign-in state and onboarding progress
-  hooks/               Data loading for issues, collections and metrics
-  data/sampleData.ts   Sample items, collections, branches and people
-  services/mockApi.ts  The mock API the app uses
-  services/metrics.ts  Works out the report numbers from the tickets
-  services/api.ts      HTTP client for a server that was never built (not used)
-  test/                Vitest tests
+  App.tsx                      Header, notices and which screen is showing
+  types.ts                     Library, ticket and history types
+  components/                  Board, ticket window, setup form, reports, help
+  contexts/LibraryContext.tsx  The library and tickets on screen, and every change to them
+  data/sampleData.ts           The sample board
+  services/library.ts          Rules for the setup lists: checks, renames and removals
+  services/setupStore.ts       Where the setup is kept
+  services/tickets.ts          What happens when a ticket is created, edited or moved
+  services/metrics.ts          Works out the report numbers from the tickets
+  test/                        Vitest tests
+public/
+  folder-test.html             Checks whether a computer could save to a shared folder
 ```
+
+To keep the setup somewhere else, such as a shared folder or a server, write another `SetupStore` and pass it to `LibraryProvider`. No screen needs to change.
 
 ## Built with
 
-React 18, TypeScript, Vite 5, Tailwind CSS 3, React Router 7, Vitest.
+React 18, TypeScript, Vite 5, Tailwind CSS 3, Vitest.
 
 ## Licence
 
