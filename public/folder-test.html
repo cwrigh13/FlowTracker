@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- Nothing this page does can leave the computer: every outside connection is refused here. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>FlowTracker shared folder test</title>
+<style>
+  :root { --ink: #18181b; --soft: #52525b; --line: #d4d4d8; --pass: #166534; --fail: #b91c1c; --blue: #1d4ed8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f7f7f7; color: var(--ink); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 1.125rem; margin: 0 0 4px; }
+  p { margin: 0 0 12px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 16px; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border: 1px solid var(--blue); border-radius: 6px; background: var(--blue); color: #fff; cursor: pointer; }
+  button.quiet { background: #fff; color: var(--blue); }
+  button:disabled { background: #e4e4e7; border-color: #e4e4e7; color: #52525b; cursor: not-allowed; }
+  button:focus-visible, textarea:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .say { margin: 12px 0 0; }
+  .say:empty { display: none; }
+  .soft { color: var(--soft); }
+  ul { list-style: none; margin: 12px 0 0; padding: 0; }
+  li { display: grid; grid-template-columns: 5.5rem 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .mark { font-weight: 700; color: var(--soft); }
+  .PASS .mark { color: var(--pass); }
+  .FAIL .mark { color: var(--fail); }
+  .why { display: block; color: var(--soft); }
+  textarea { width: 100%; height: 13rem; margin-top: 12px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>FlowTracker shared folder test</h1>
+  <p>This checks whether FlowTracker could save tickets in a shared folder from this computer. It takes about five minutes, and you need a second computer for step 4.</p>
+  <p class="soft">The page only makes and removes its own files, all named <strong>flowtracker-test-</strong>something. It doesn't list or open anything else in the folder, and it sends nothing anywhere.</p>
+
+  <section>
+    <h2>1. Choose a shared folder</h2>
+    <p>Pick a folder that two staff computers can both open, on a network drive or in synced OneDrive. An empty folder is best.</p>
+    <button id="pick">Choose a folder</button>
+    <p class="say" id="pick-say" role="status"></p>
+  </section>
+
+  <section>
+    <h2>2. Write, read, change and delete</h2>
+    <p>The browser asks whether this page can edit files in the folder. Say yes.</p>
+    <button id="run">Run the file test</button>
+    <p class="say" id="run-say" role="status"></p>
+  </section>
+
+  <section>
+    <h2>3. Reload</h2>
+    <p>This checks that the browser remembers the folder.</p>
+    <button id="reload">Reload this page</button>
+    <button id="carry" class="quiet" hidden>Carry on with the same folder</button>
+    <p class="say" id="reload-say" role="status"></p>
+  </section>
+
+  <section>
+    <h2>4. Second computer</h2>
+    <p>Press the button here. Then open this page on a second computer, choose the same folder in step 1 and press the same button there. Come back and press it here once more.</p>
+    <button id="share">Check the shared file</button>
+    <p class="say" id="share-say" role="status"></p>
+  </section>
+
+  <section>
+    <h2>5. Clean up</h2>
+    <p>Do this on the first computer, after step 4.</p>
+    <button id="clean">Remove the test files</button>
+    <p class="say" id="clean-say" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Results from this computer</h2>
+    <ul id="results"></ul>
+    <p style="margin-top:16px"><button id="copy">Copy the results</button></p>
+    <p class="say" id="copy-say" role="status"></p>
+    <textarea id="text" readonly aria-label="Results as text"></textarea>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const SHARED = 'flowtracker-test-shared.json';
+  const KIND = 'flowtracker-folder-test';
+  const LINES = [
+    ['browser', 'The browser offers folder access'],
+    ['pick', 'Choose a folder'],
+    ['allow', 'Allow changes in the folder'],
+    ['write', 'Write a file'],
+    ['read', 'Read it back'],
+    ['change', 'Change it'],
+    ['remove', 'Delete it'],
+    ['remember', 'Remember the folder after a reload'],
+    ['second', 'A second computer or browser sees the same file'],
+    ['clean', 'Remove the test files'],
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const say = (id, words) => { $(id + '-say').textContent = words; };
+
+  // ---- What this computer remembers -------------------------------------
+
+  const fresh = () => ({ id: randomId(), results: {}, leftovers: [], savedFolder: false });
+
+  function randomId() {
+    const bytes = crypto.getRandomValues(new Uint8Array(6));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function load() {
+    try {
+      return Object.assign(fresh(), JSON.parse(localStorage.getItem('flowtracker-folder-test')));
+    } catch {
+      return fresh();
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem('flowtracker-folder-test', JSON.stringify(state));
+    } catch {
+      // Storage is switched off. The reload line reports that.
+    }
+  }
+
+  function database(mode, act) {
+    return new Promise((resolve, reject) => {
+      const opening = indexedDB.open('flowtracker-folder-test', 1);
+      opening.onupgradeneeded = () => opening.result.createObjectStore('folder');
+      opening.onerror = () => reject(opening.error);
+      opening.onsuccess = () => {
+        const db = opening.result;
+        const tx = db.transaction('folder', mode);
+        const request = act(tx.objectStore('folder'));
+        tx.oncomplete = () => { db.close(); resolve(request.result); };
+        tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+  }
+
+  const state = load();
+  let folder = null;
+
+  // ---- Results ----------------------------------------------------------
+
+  function mark(id, result, why = '') {
+    state.results[id] = { result, why };
+    save();
+    draw();
+  }
+
+  function browserName() {
+    const ua = navigator.userAgent;
+    const found = /Edg\/([\d.]+)/.exec(ua) ? 'Edge ' + /Edg\/([\d.]+)/.exec(ua)[1]
+      : /OPR\/([\d.]+)/.exec(ua) ? 'Opera ' + /OPR\/([\d.]+)/.exec(ua)[1]
+      : /Firefox\/([\d.]+)/.exec(ua) ? 'Firefox ' + /Firefox\/([\d.]+)/.exec(ua)[1]
+      : /Chrome\/([\d.]+)/.exec(ua) ? 'Chrome ' + /Chrome\/([\d.]+)/.exec(ua)[1]
+      : /Version\/([\d.]+).*Safari/.exec(ua) ? 'Safari ' + /Version\/([\d.]+)/.exec(ua)[1]
+      : 'Unknown browser';
+    const system = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android'
+      : /Mac OS X/.test(ua) ? 'Mac' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'unknown system';
+    return found + ' on ' + system;
+  }
+
+  function asText() {
+    const rows = LINES.map(([id, name]) => {
+      const r = state.results[id];
+      return (r ? r.result : 'NOT RUN') + ' - ' + name + (r && r.why ? '. ' + r.why : '');
+    });
+    return ['FlowTracker shared folder test', 'Browser: ' + browserName(), 'Computer: ' + state.id.slice(0, 4),
+      'Copied: ' + new Date().toString().slice(0, 21), ''].concat(rows).join('\n');
+  }
+
+  function draw() {
+    $('results').replaceChildren(...LINES.map(([id, name]) => {
+      const r = state.results[id];
+      const row = document.createElement('li');
+      row.className = r ? r.result : '';
+      const mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = r ? r.result : 'NOT RUN';
+      const words = document.createElement('span');
+      words.textContent = name;
+      if (r && r.why) {
+        const why = document.createElement('span');
+        why.className = 'why';
+        why.textContent = r.why;
+        words.append(why);
+      }
+      row.append(mark, words);
+      return row;
+    }));
+    $('text').value = asText();
+    const usable = state.results.browser && state.results.browser.result === 'PASS';
+    $('pick').disabled = !usable || busy;
+    for (const id of ['run', 'reload', 'share', 'clean', 'carry']) $(id).disabled = !folder || busy;
+  }
+
+  // ---- Plain words for what went wrong ----------------------------------
+
+  function explain(error) {
+    const code = error && error.name ? error.name : 'Unknown error';
+    const words = {
+      NotAllowedError: 'The browser or the folder refused. Either you can only read this folder, or an IT setting blocks changes',
+      NoModificationAllowedError: 'The file is locked. Another program, such as OneDrive, may be using it',
+      InvalidStateError: 'The file changed while the page was using it',
+      NotFoundError: 'The file or folder is missing. The drive may have disconnected',
+      NotReadableError: 'The file could not be read. The drive may have disconnected',
+      QuotaExceededError: 'The drive is full',
+      SecurityError: 'The browser blocked it as a security rule',
+      AbortError: 'The browser stopped it. A security scan or an IT setting can do that',
+    }[code] || 'Something else went wrong';
+    return words + ' (' + code + ').';
+  }
+
+  // The browser never says "a policy did this". An instant refusal, with no
+  // question shown, is the closest sign that a page can see.
+  const INSTANT = 400;
+
+  // ---- Files ------------------------------------------------------------
+
+  async function exists(name) {
+    try {
+      await folder.getFileHandle(name);
+      return true;
+    } catch (error) {
+      if (error.name === 'NotFoundError') return false;
+      throw error;
+    }
+  }
+
+  async function put(handle, text) {
+    const writer = await handle.createWritable();
+    try {
+      await writer.write(text);
+      await writer.close();
+    } catch (error) {
+      try { await writer.abort(); } catch { /* already closed */ }
+      throw error;
+    }
+  }
+
+  async function read(name) {
+    const handle = await folder.getFileHandle(name);
+    return (await handle.getFile()).text();
+  }
+
+  function keepTrack(name) {
+    if (!state.leftovers.includes(name)) state.leftovers.push(name);
+    save();
+  }
+
+  function forget(name) {
+    state.leftovers = state.leftovers.filter((n) => n !== name);
+    save();
+  }
+
+  // Returns '' when changes are allowed, or the reason why not.
+  async function allowChanges() {
+    const now = await folder.queryPermission({ mode: 'readwrite' });
+    if (now === 'granted') return '';
+    if (now === 'denied') {
+      return 'Refused without asking you. An IT setting is the likely cause, unless you said no to this page earlier.';
+    }
+    const asked = performance.now();
+    const answer = await folder.requestPermission({ mode: 'readwrite' });
+    if (answer === 'granted') return '';
+    return performance.now() - asked < INSTANT
+      ? 'Refused straight away. If you saw no question, an IT setting is the likely cause.'
+      : 'The answer to the browser\u2019s question was no. If that was you, run it again and say yes.';
+  }
+
+  // ---- The steps --------------------------------------------------------
+
+  let busy = false;
+
+  function step(id, act) {
+    $(id).addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      say(id, 'Working...');
+      draw();
+      try {
+        await act();
+      } catch (error) {
+        say(id, explain(error));
+      } finally {
+        busy = false;
+        draw();
+      }
+    });
+  }
+
+  function checkBrowser() {
+    if (typeof window.showDirectoryPicker === 'function' && window.isSecureContext && window.self === window.top) {
+      return mark('browser', 'PASS');
+    }
+    const ua = navigator.userAgent;
+    let why;
+    if (window.self !== window.top) why = 'This page is open inside another page. Open its own address in a tab.';
+    else if (/iPhone|iPad|Android/.test(ua)) why = 'Phones and tablets can\u2019t run this test. Use Chrome or Edge on a computer.';
+    else if (/Firefox\//.test(ua) || !/Chrome\//.test(ua)) why = 'Wrong browser. Open this page in Chrome or Edge.';
+    else if (!window.isSecureContext) why = 'The address has to start with https.';
+    else why = 'This looks like Chrome or Edge, but folder access is missing. The browser is too old or it has been switched off.';
+    mark('browser', 'FAIL', why);
+    say('pick', why);
+  }
+
+  step('pick', async () => {
+    const asked = performance.now();
+    let chosen;
+    try {
+      chosen = await window.showDirectoryPicker({ id: 'flowtracker-test', mode: 'read' });
+    } catch (error) {
+      const instant = performance.now() - asked < INSTANT;
+      const why = error.name !== 'AbortError' ? explain(error)
+        : instant ? 'It closed straight away. If you saw no folder window, an IT setting is the likely cause.'
+        : 'No folder was chosen. If the browser refused the folder, make a new folder inside it and choose that.';
+      // Closing the window by mistake shouldn't wipe out a folder that already works.
+      if (!folder) mark('pick', 'FAIL', why);
+      return say('pick', why);
+    }
+
+    if (folder && state.leftovers.length && !(await folder.isSameEntry(chosen))) {
+      return say('pick', 'The first folder still holds a test file. Do step 5, then choose the new folder.');
+    }
+
+    folder = chosen;
+    const keep = state.results.browser;
+    state.results = { browser: keep };
+    try {
+      await database('readwrite', (store) => store.put(folder, 'folder'));
+      state.savedFolder = true;
+    } catch (error) {
+      state.savedFolder = false;
+      state.results.remember = { result: 'FAIL', why: 'The browser would not store the folder. ' + explain(error) };
+    }
+    $('carry').hidden = true;
+    for (const id of ['run', 'reload', 'share', 'clean']) say(id, '');
+    mark('pick', 'PASS');
+    say('pick', 'You chose \u201c' + folder.name + '\u201d. Go to step 2.');
+  });
+
+  step('run', async () => {
+    for (const id of ['allow', 'write', 'read', 'change', 'remove']) delete state.results[id];
+    const refused = await allowChanges();
+    if (refused) {
+      mark('allow', 'FAIL', refused);
+      return say('run', refused);
+    }
+    mark('allow', 'PASS');
+
+    const name = 'flowtracker-test-' + randomId() + '.json';
+    const first = JSON.stringify({ kind: KIND, words: 'first' });
+    const second = JSON.stringify({ kind: KIND, words: 'changed' });
+    let current = 'write';
+    let made = false;
+    try {
+      if (await exists(name)) throw new Error('The name is taken');
+      keepTrack(name);
+      const handle = await folder.getFileHandle(name, { create: true });
+      made = true;
+      await put(handle, first);
+      mark('write', 'PASS');
+
+      current = 'read';
+      if (await read(name) !== first) throw new Error('The words came back different');
+      mark('read', 'PASS');
+
+      current = 'change';
+      await put(handle, second);
+      if (await read(name) !== second) throw new Error('The old words came back');
+      mark('change', 'PASS');
+    } catch (error) {
+      mark(current, 'FAIL', error.name === 'Error' ? error.message + '.' : explain(error));
+    }
+
+    if (!made) {
+      forget(name);
+    } else {
+      try {
+        await folder.removeEntry(name);
+        if (await exists(name)) throw new Error('The file is still there');
+        forget(name);
+        mark('remove', 'PASS');
+      } catch (error) {
+        mark('remove', 'FAIL', (error.name === 'Error' ? error.message + '.' : explain(error)) + ' Look for ' + name + '.');
+      }
+    }
+    const bad = ['write', 'read', 'change', 'remove'].some((id) => !state.results[id] || state.results[id].result !== 'PASS');
+    say('run', bad ? 'Something failed. The results below say what.' : 'All four worked. Go to step 3.');
+  });
+
+  $('reload').addEventListener('click', () => location.reload());
+
+  async function afterReload() {
+    if (!state.savedFolder) return;
+    try {
+      folder = (await database('readonly', (store) => store.get('folder'))) || null;
+    } catch {
+      folder = null;
+    }
+    if (!folder) {
+      mark('remember', 'FAIL', 'The browser forgot it. Staff would choose the folder each time.');
+      return say('reload', 'The browser forgot the folder. Choose it again in step 1, then go to step 4.');
+    }
+    const now = await folder.queryPermission({ mode: 'readwrite' });
+    if (now === 'granted') return remembered('No question asked.');
+    if (now === 'denied') {
+      return mark('remember', 'FAIL', 'It kept the folder but now refuses changes without asking. An IT setting is the likely cause.');
+    }
+    $('carry').hidden = false;
+    say('reload', 'The browser kept the folder. Press \u201cCarry on with the same folder\u201d to see if it still works.');
+  }
+
+  async function remembered(how) {
+    await exists(SHARED); // Proves that the folder still answers.
+    mark('remember', 'PASS', how);
+    $('carry').hidden = true;
+    say('reload', 'The browser remembered the folder. Go to step 4.');
+  }
+
+  $('carry').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    draw();
+    try {
+      const refused = await allowChanges();
+      if (refused) {
+        mark('remember', 'FAIL', refused);
+        say('reload', refused);
+      } else {
+        await remembered('The browser asked for permission again.');
+      }
+    } catch (error) {
+      mark('remember', 'FAIL', explain(error));
+      say('reload', explain(error));
+    } finally {
+      busy = false;
+      draw();
+    }
+  });
+
+  // Reads the shared file. null means none; undefined means it isn't ours to touch.
+  async function sharedFile() {
+    if (!(await exists(SHARED))) return null;
+    try {
+      const data = JSON.parse(await read(SHARED));
+      return data && data.kind === KIND && typeof data.from === 'string' ? data : undefined;
+    } catch (error) {
+      if (error instanceof SyntaxError) return undefined;
+      throw error;
+    }
+  }
+
+  step('share', async () => {
+    const refused = await allowChanges();
+    if (refused) {
+      mark('second', 'FAIL', refused);
+      return say('share', refused);
+    }
+    try {
+      const data = await sharedFile();
+      if (data === undefined) {
+        return say('share', SHARED + ' is in the folder but this page can\u2019t read it. It may still be syncing. Wait a minute and try again.');
+      }
+      if (data === null) {
+        const mine = { kind: KIND, from: state.id, code: String(1000 + crypto.getRandomValues(new Uint16Array(1))[0] % 9000), answer: '' };
+        keepTrack(SHARED);
+        await put(await folder.getFileHandle(SHARED, { create: true }), JSON.stringify(mine));
+        return say('share', 'File left, with the code ' + mine.code + '. Now do steps 1 and 4 on the second computer.');
+      }
+      if (data.from === state.id) {
+        if (!data.answer) {
+          return say('share', 'No answer from the second computer yet. The code is ' + data.code + '. A synced folder can take a few minutes.');
+        }
+        mark('second', 'PASS', 'First computer. The second one\u2019s answer came back, code ' + data.code + '.');
+        return say('share', 'The second computer answered. Go to step 5.');
+      }
+      if (data.answer !== state.id) {
+        data.answer = state.id;
+        await put(await folder.getFileHandle(SHARED), JSON.stringify(data));
+      }
+      mark('second', 'PASS', 'Second computer. It saw the file and answered, code ' + data.code + '.');
+      say('share', 'This computer sees the first one\u2019s file, code ' + data.code + '. Copy the results here, then press the button again on the first computer.');
+    } catch (error) {
+      mark('second', 'FAIL', explain(error));
+      say('share', explain(error));
+    }
+  });
+
+  step('clean', async () => {
+    if (!state.leftovers.length) {
+      mark('clean', 'PASS', 'This computer left nothing behind.');
+      return say('clean', 'This computer left nothing behind. The first computer removes the shared file.');
+    }
+    const refused = await allowChanges();
+    if (refused) {
+      mark('clean', 'FAIL', refused);
+      return say('clean', refused);
+    }
+    const stuck = [];
+    let reason = '';
+    for (const name of [...state.leftovers]) {
+      try {
+        if (name === SHARED) {
+          const data = await sharedFile();
+          // An empty file is this page's own, left by a write that failed.
+          const empty = data === undefined && (await read(name)) === '';
+          if (!empty && (data === undefined || (data && data.from !== state.id))) {
+            stuck.push(name);
+            continue;
+          }
+        }
+        if (await exists(name)) await folder.removeEntry(name);
+        if (await exists(name)) stuck.push(name);
+        else forget(name);
+      } catch (error) {
+        stuck.push(name);
+        reason = ' ' + explain(error);
+      }
+    }
+    if (stuck.length) {
+      const why = 'Still in the folder: ' + stuck.join(', ') + '. Delete it by hand.' + reason;
+      mark('clean', 'FAIL', why);
+      return say('clean', why);
+    }
+    mark('clean', 'PASS');
+    say('clean', 'The test files are gone. Copy the results below.');
+  });
+
+  $('copy').addEventListener('click', async () => {
+    $('text').value = asText();
+    try {
+      await navigator.clipboard.writeText($('text').value);
+      say('copy', 'Copied. Now paste it into a message.');
+    } catch {
+      $('text').focus();
+      $('text').select();
+      say('copy', 'The browser wouldn\u2019t copy it. The words are selected, so press Ctrl+C.');
+    }
+  });
+
+  // ---- Start ------------------------------------------------------------
+
+  draw();
+  checkBrowser();
+  afterReload().catch((error) => mark('remember', 'FAIL', explain(error))).finally(draw);
+})();
+</script>
+</body>
+</html>
