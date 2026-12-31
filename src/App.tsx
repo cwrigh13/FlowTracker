@@ -1,6 +1,7 @@
 import { FC, useEffect, useState } from 'react';
 import { Backup } from './components/Backup';
 import { Board } from './components/Board';
+import { isDemo } from './components/DemoWarning';
 import { HelpDialog } from './components/HelpDialog';
 import { Items } from './components/Items';
 import { Reports } from './components/Reports';
@@ -41,7 +42,8 @@ const Notice: FC<{ goTo: (screen: Screen) => void }> = ({ goTo }) => {
   const link = (label: string, onClick: () => void) =>
     <button type="button" onClick={onClick} className={linkButton}>{label}</button>;
 
-  const isUrgent = board === 'sample' || inMemory || (!!own && isBackupDue(own));
+  const isDue = inMemory || (!!own && isBackupDue(own));
+  const isUrgent = board === 'sample' || isDemo() || isDue;
   return (
     <div className={`border-b px-4 py-2.5 text-center text-sm ${
       isUrgent ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-gray-200 bg-white text-gray-600'
@@ -55,6 +57,7 @@ const Notice: FC<{ goTo: (screen: Screen) => void }> = ({ goTo }) => {
         </>
       ) : own && (
         <>
+          {isDemo() && <><strong className="font-semibold">Demo only: don’t keep real records here.</strong>{' '}</>}
           {inMemory ? (
             <>
               <strong className="font-semibold">This browser isn’t saving anything.</strong>{' '}
@@ -63,13 +66,13 @@ const Notice: FC<{ goTo: (screen: Screen) => void }> = ({ goTo }) => {
           ) : (
             <>
               Saved in this browser only.{' '}
-              <span className={isUrgent ? 'font-semibold' : ''}>
+              <span className={isDue ? 'font-semibold' : ''}>
                 {own.backed_up_at ? `Last backup: ${daysSince(own.backed_up_at)}.` : 'No backup yet.'}
               </span>
             </>
           )}{' '}
-          {isUrgent && <>{link('Back up now', () => goTo('backup'))} or </>}
-          {link(isUrgent ? 'see the sample board' : 'See the sample board', () => showBoard('sample'))}
+          {isDue && <>{link('Back up now', () => goTo('backup'))} or </>}
+          {link(isDue ? 'see the sample board' : 'See the sample board', () => showBoard('sample'))}
         </>
       )}
     </div>

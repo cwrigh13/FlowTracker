@@ -4,6 +4,7 @@ import { download, readFile } from '../services/files';
 import { Reading, backupName, lostByRestoring, readRecords, writeBackup } from '../services/records';
 import { count, dateAndTime, list } from '../services/words';
 import type { Records } from '../types';
+import { DemoWarning } from './DemoWarning';
 import { fieldLabel, plainButton, primaryButton, quietButton } from './styles';
 
 type Found = Extract<Reading, { state: 'ok' }>;
@@ -177,6 +178,7 @@ export const Backup: FC<{ onBack: () => void }> = ({ onBack }) => {
         )}
       </div>
 
+      <DemoWarning />
       {isLocked && <LockedNotice />}
 
       <div role="status">

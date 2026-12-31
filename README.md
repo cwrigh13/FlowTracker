@@ -4,7 +4,7 @@ A Kanban board for tracking repairs and suggestions for Library of Things items:
 
 > **Early days.** FlowTracker is not an official service of any library or council. It saves a library's records **in one browser on one computer**. That suits a library that runs its Library of Things from one desk. **Download a backup every week**: if the browser's data is cleared, a backup is the only way to get the records back.
 
-Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages` branch)
+Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages` branch). It is for trying things out with made-up records.
 
 ## What it does
 
@@ -37,7 +37,7 @@ The demo opens on a sample board, which is never saved and never mixed with a li
 - **Clearing the browser** deletes the records. So does closing a private or incognito window.
 - **Safari** deletes a site's saved data after seven days of browser use without a visit to the site ([MDN](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). Chrome, Edge and Firefox don't.
 - **Room.** Browsers allow about 5 MB for each web address. If it runs out, FlowTracker refuses the change, says so, and leaves what was saved alone.
-- **Shared web addresses.** Every site at the same address, such as every project at one `name.github.io`, shares that room and can read the same storage. A library that uses FlowTracker for real is better off with a copy at an address of its own.
+- **Shared web addresses.** Every site at the same address, such as every project at one `name.github.io`, shares that room and can read the same storage. So **don't keep real records on the public demo**. Use a copy at an address that nothing else shares.
 - **Two tabs.** Each change is made to the latest saved records, so two tabs don't undo each other. If both change the same detail of one ticket, the later change stays.
 - **Damaged or newer records** are never written over. FlowTracker says what is wrong and offers a copy to download.
 

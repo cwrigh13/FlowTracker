@@ -2,6 +2,7 @@ import { FC, FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react
 import { useLibrary } from '../contexts/LibraryContext';
 import { DraftEntry, SetupErrors, checkSetup, clean, itemsUsing, newId, ticketsUsing } from '../services/library';
 import type { Entry, EntryList, Item, Ticket } from '../types';
+import { DemoWarning } from './DemoWarning';
 import { field, fieldLabel, linkButton, plainButton, primaryButton, quietButton } from './styles';
 
 const COMMON_COLLECTIONS = [
@@ -198,6 +199,8 @@ export const SetupForm: FC<{ onDone: () => void }> = ({ onDone }) => {
           ? 'A new name shows on every ticket and item straight away.'
           : 'You start with an empty board of your own. You can change all of this later.'}
       </p>
+
+      <div className="mb-6 empty:hidden"><DemoWarning /></div>
 
       <form ref={form} onSubmit={handleSubmit} noValidate className="space-y-6">
         <div>
