@@ -7,7 +7,8 @@ const library: Library = {
   name: 'Hilltop',
   branches: [{ id: 'b1', name: 'Central' }, { id: 'b2', name: 'North' }],
   collections: [{ id: 'c1', name: 'Toys' }],
-  staff: [{ id: 's1', name: 'Ada' }, { id: 's2', name: 'Bo' }]
+  staff: [{ id: 's1', name: 'Ada' }, { id: 's2', name: 'Bo' }],
+  items: []
 };
 const details: TicketDetails = {
   title: 'Drum', description: '', item_id: '', priority: 'low', type: 'problem',
@@ -64,5 +65,18 @@ describe('applySetup', () => {
     const without = applySetup({ ...library, branches: [library.branches[0]] }, library, tickets);
     const again = applySetup({ ...library, branches: [library.branches[0], { name: 'north' }] }, without, tickets);
     expect(again.branches).toEqual([library.branches[0], { id: 'b2', name: 'north' }]);
+  });
+});
+
+describe('applySetup with items', () => {
+  const withItem: Library = {
+    ...library,
+    items: [{ id: 'i1', barcode: 'LOT-1', name: 'Drum kit', branch_id: 'b1', collection_id: 'c1', parts: [] }]
+  };
+
+  it('keeps the items, and the name of a removed branch that one still uses', () => {
+    const saved = applySetup({ ...withItem, branches: [{ id: 'b2', name: 'North' }] }, withItem, []);
+    expect(saved.items).toEqual(withItem.items);
+    expect(saved.branches).toEqual([{ id: 'b2', name: 'North' }, { id: 'b1', name: 'Central', removed: true }]);
   });
 });

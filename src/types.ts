@@ -11,6 +11,25 @@ export interface Library {
   branches: Entry[];
   collections: Entry[];
   staff: Entry[];
+  /** Everything the library lends, with what should be in each box. */
+  items: Item[];
+}
+
+/** One kind of thing in a box, such as 20 marbles. */
+export interface Part {
+  id: string;
+  name: string;
+  count: number;
+}
+
+export interface Item {
+  id: string;
+  /** What links an item to its tickets. No two items share one. */
+  barcode: string;
+  name: string;
+  branch_id?: string;
+  collection_id?: string;
+  parts: Part[];
 }
 
 export type EntryList = 'branches' | 'collections' | 'staff';
@@ -29,6 +48,7 @@ export interface Ticket {
   id: string;
   title: string;
   description: string;
+  /** The item's barcode, or empty. */
   item_id: string;
   status: string;
   priority: Priority;
@@ -40,6 +60,8 @@ export interface Ticket {
   resolved_at?: string;
   created_at: string;
   updated_at: string;
+  /** What a returns check found missing. Each count is how many are missing. */
+  missing?: Part[];
   /** Every status the ticket has had, oldest first. The first is its creation. */
   history: StatusChange[];
 }

@@ -1,7 +1,38 @@
 // The sample board. Every library, branch, person, barcode and item here is invented.
 // Dates are counted back from today so the board never looks years old.
 import { isResolvedStatus } from '../services/tickets';
-import type { Library, Priority, Ticket, TicketType } from '../types';
+import type { Item, Library, Part, Priority, Ticket, TicketType } from '../types';
+
+const part = (item: string, name: string, count = 1): Part => ({
+  id: `${item}/${name.toLowerCase().replace(/\W+/g, '-')}`, name, count
+});
+
+const item = (
+  barcode: string, name: string, collection_id: string, branch_id: string, ...parts: [name: string, count?: number][]
+): Item => ({
+  id: barcode, barcode, name, collection_id, branch_id, parts: parts.map(([partName, count]) => part(barcode, partName, count))
+});
+
+const SAMPLE_ITEMS: Item[] = [
+  item('LOT-0109', 'Toy kitchen set', 'toys', 'oakwood', ['Pots and pans', 4], ['Play food', 18], ['Wooden spoon'], ['Oven mitt']),
+  item('LOT-0114', 'Wooden train set', 'toys', 'riverside', ['Engine'], ['Carriages', 4], ['Track pieces', 24], ['Bridge']),
+  item('LOT-0127', 'Marble run', 'toys', 'westgate', ['Track pieces', 28], ['Support posts', 12], ['Marbles', 20]),
+  item('LOT-0131', 'Building blocks tub', 'toys', 'heritage', ['Blocks', 80], ['Base plates', 2]),
+  item('LOT-0155', 'Dinosaur floor puzzle', 'puzzles', 'riverside', ['Puzzle pieces', 24]),
+  item('LOT-0162', 'Harbour jigsaw, 1000 pieces', 'puzzles', 'oakwood', ['Puzzle pieces', 1000], ['Picture guide']),
+  item('LOT-0178', 'Strategy board game', 'puzzles', 'bayview', ['Main board'], ['Player boards', 4], ['Dice', 2], ['Cards', 110], ['Rule book']),
+  item('LOT-0187', 'Large-print playing cards', 'puzzles', 'heritage', ['Cards', 52], ['Card holders', 2]),
+  item('LOT-0207', 'Handheld audio recorder', 'audio', 'riverside', ['Recorder'], ['Memory card'], ['Wind cover'], ['USB cable'], ['Carry case']),
+  item('LOT-0219', 'MIDI keyboard', 'audio', 'oakwood', ['Keyboard'], ['USB cable'], ['Sustain pedal']),
+  item('LOT-0231', 'Karaoke machine', 'audio', 'bayview', ['Speaker'], ['Microphones', 2], ['Power supply'], ['Remote']),
+  item('LOT-0264', 'Digital camera', 'cameras', 'riverside', ['Camera'], ['Battery'], ['Charger'], ['Memory card'], ['Strap'], ['Case']),
+  item('LOT-0278', 'Mini projector', 'cameras', 'heritage', ['Projector'], ['Power supply'], ['HDMI cable'], ['Remote'], ['Tripod']),
+  item('LOT-0285', 'Binoculars', 'cameras', 'westgate', ['Binoculars'], ['Lens caps', 4], ['Cleaning cloth'], ['Case']),
+  item('LOT-0305', 'Coding robot', 'robotics', 'riverside', ['Robot'], ['Charger'], ['Instruction cards', 40], ['Floor mat']),
+  item('LOT-0318', 'Electronics starter kit', 'robotics', 'bayview', ['Controller board'], ['Breadboard'], ['Jumper wires', 30], ['LEDs', 12], ['USB cable']),
+  item('LOT-0342', 'Plug-in power meter', 'home-tech', 'heritage', ['Meter'], ['Instruction sheet']),
+  item('LOT-0351', 'Thermal camera', 'home-tech', 'westgate', ['Camera'], ['Charger'], ['USB cable'], ['Hard case'])
+];
 
 export const SAMPLE_LIBRARY: Library = {
   name: 'Sample Library',
@@ -25,7 +56,8 @@ export const SAMPLE_LIBRARY: Library = {
     { id: '2', name: 'Sarah Johnson' },
     { id: '3', name: 'Mike Wilson' },
     { id: '4', name: 'Emily Davis' }
-  ]
+  ],
+  items: SAMPLE_ITEMS
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,6 +78,8 @@ interface SampleTicket {
   dueAfter: number;
   /** Each status the ticket has been through, and how many days ago it got there. */
   steps: [status: string, daysAgo: number][];
+  /** What a returns check found missing. */
+  missing?: [name: string, count?: number][];
 }
 
 const RESOLVED = 'Resolved/Ready for Circulation';
@@ -87,7 +121,8 @@ const SAMPLE_TICKETS: SampleTicket[] = [
     priority: 'low',
     reporter: '2',
     dueAfter: 21,
-    steps: [['Newly Reported', 2.4]]
+    steps: [['Newly Reported', 2.4]],
+    missing: [['Puzzle pieces', 3]]
   },
   {
     title: 'Coding robot: will not hold a charge',
@@ -126,7 +161,8 @@ const SAMPLE_TICKETS: SampleTicket[] = [
     reporter: '3',
     assignee: '2',
     dueAfter: 10,
-    steps: [['Newly Reported', 5], ['Under Assessment', 4.2]]
+    steps: [['Newly Reported', 5], ['Under Assessment', 4.2]],
+    missing: [['Track pieces', 8], ['Marbles', 4]]
   },
   {
     title: 'Digital camera: battery has swollen',
@@ -152,7 +188,8 @@ const SAMPLE_TICKETS: SampleTicket[] = [
     reporter: '2',
     assignee: '2',
     dueAfter: 30,
-    steps: [['Newly Reported', 16], ['Under Assessment', 14], ['Awaiting Parts', 12]]
+    steps: [['Newly Reported', 16], ['Under Assessment', 14], ['Awaiting Parts', 12]],
+    missing: [['Player boards', 2], ['Dice', 2]]
   },
   {
     title: 'MIDI keyboard: two keys stick',
@@ -230,7 +267,8 @@ const SAMPLE_TICKETS: SampleTicket[] = [
     reporter: '4',
     assignee: '2',
     dueAfter: 21,
-    steps: [['Newly Reported', 19], ['Under Assessment', 18], [RESOLVED, 14]]
+    steps: [['Newly Reported', 19], ['Under Assessment', 18], [RESOLVED, 14]],
+    missing: [['Puzzle pieces']]
   },
   {
     title: 'Handheld audio recorder: memory card missing',
@@ -243,7 +281,8 @@ const SAMPLE_TICKETS: SampleTicket[] = [
     reporter: '2',
     assignee: '1',
     dueAfter: 7,
-    steps: [['Newly Reported', 25], ['Under Assessment', 24.7], ['Awaiting Parts', 24], [RESOLVED, 20]]
+    steps: [['Newly Reported', 25], ['Under Assessment', 24.7], ['Awaiting Parts', 24], [RESOLVED, 20]],
+    missing: [['Memory card']]
   },
 
   // Suggestions
@@ -340,6 +379,9 @@ export const createSampleTickets = (now = new Date()): Ticket[] =>
       due_date: daysAgo(reportedDaysAgo - ticket.dueAfter, now),
       resolved_at: isResolvedStatus(status) ? changedAt : undefined,
       created_at: daysAgo(reportedDaysAgo, now),
+      ...(ticket.missing && {
+        missing: ticket.missing.map(([name, count]) => part(ticket.barcode ?? '', name, count))
+      }),
       updated_at: changedAt,
       history: ticket.steps.map(([newStatus, stepDaysAgo], step) => ({
         status: newStatus,

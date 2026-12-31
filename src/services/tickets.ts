@@ -1,6 +1,6 @@
 // What happens to a ticket when someone creates, edits or moves it.
 import type { Ticket, TicketDetails, TicketType } from '../types';
-import { newId } from './library';
+import { newId, sameName } from './library';
 
 export const PROBLEM_COLUMNS = [
   'Newly Reported',
@@ -46,5 +46,5 @@ export const moveTicket = (ticket: Ticket, status: string, by?: string, now = ne
 /** Every ticket for the same item, newest first. */
 export const itemHistory = (tickets: Ticket[], barcode: string): Ticket[] =>
   tickets
-    .filter(ticket => barcode && ticket.item_id === barcode)
+    .filter(ticket => barcode && sameName(ticket.item_id, barcode))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));

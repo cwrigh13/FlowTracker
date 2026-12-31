@@ -170,7 +170,7 @@ describe('Library setup', () => {
   it('still works, and says so, when the browser won’t keep the setup', async () => {
     vi.spyOn(store, 'save').mockRejectedValue(new Error('denied'));
     await setUpByKeyboard();
-    expect(screen.getByText('This browser won’t keep your setup or your tickets.')).toBeInTheDocument();
+    expect(screen.getByText('This browser won’t keep your setup, items or tickets.')).toBeInTheDocument();
   });
 
   it('offers a quick start for collections', async () => {
