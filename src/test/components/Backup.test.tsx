@@ -120,6 +120,7 @@ describe('Restoring', () => {
 
     await press('Replace what is here');
     expect(screen.getByText('Restored Hilltop Libraries, with 0 items and 1 ticket.')).toBeInTheDocument();
+    expect(screen.getByText(/0 items and 1 ticket here. Last backup:/)).toBeInTheDocument();
     expect(saved()).toMatchObject({ library: { items: [] }, tickets: [{ title: 'Kite: torn' }] });
 
     await userEvent.click(await screen.findByRole('button', { name: 'Swap it back in' }));

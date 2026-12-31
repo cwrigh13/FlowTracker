@@ -202,7 +202,7 @@ export const Backup: FC<{ onBack: () => void }> = ({ onBack }) => {
 
       {locked !== 'newer' && (
         <Section title="Restore a backup">
-          {found ? <RestorePreview found={found} onRestore={() => putIn(found.records)} onCancel={() => { say(''); heading.current?.focus(); }} /> : (
+          {found ? <RestorePreview found={found} onRestore={() => putIn({ ...found.records, backed_up_at: found.madeAt })} onCancel={() => { say(''); heading.current?.focus(); }} /> : (
             <>
               <p>
                 {own
