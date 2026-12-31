@@ -186,8 +186,9 @@ export const Items: FC<{ onBack: () => void }> = ({ onBack }) => {
                         {entry.parts.length === 0
                           ? 'No contents listed'
                           : countParts(entry.parts) === 1 ? '1 part' : `${countParts(entry.parts)} parts`}
+                        {openCount > 0 && ' '}
                         {openCount > 0 && (
-                          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">
+                          <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-amber-800">
                             {openCount === 1 ? '1 open ticket' : `${openCount} open tickets`}
                           </span>
                         )}

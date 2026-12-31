@@ -1,4 +1,4 @@
-import { ChangeEvent, FC, useState } from 'react';
+import { ChangeEvent, FC, useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../contexts/LibraryContext';
 import { partList } from '../services/items';
 import { ImportPlan, decodeSheet, planImport } from '../services/itemSheet';
@@ -21,9 +21,14 @@ const readFile = (file: File): Promise<ArrayBuffer> =>
 const Preview: FC<{ plan: ImportPlan }> = ({ plan }) => {
   const { added, updated, skipped, newBranches, newCollections, library } = plan;
   const items = [...added, ...updated];
+  const summary = useRef<HTMLParagraphElement>(null);
+
+  // The button that led here is gone. Keep the keyboard, and Escape, inside the window.
+  useEffect(() => summary.current?.focus(), []);
+
   return (
     <div className="space-y-4 text-sm text-gray-700">
-      <p className="text-base font-medium text-gray-900">
+      <p ref={summary} tabIndex={-1} className="text-base font-medium text-gray-900 focus:outline-none">
         {added.length} new, {updated.length} already on your list and updated.
       </p>
       {newCollections.length > 0 && <p>Collections this adds: {newCollections.join(', ')}.</p>}
@@ -68,6 +73,7 @@ export const ImportDialog: FC<{ onClose: () => void; onImported: (total: number)
   const [text, setText] = useState('');
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [problem, setProblem] = useState('');
+  const [isBack, setIsBack] = useState(false);
 
   const read = (sheet: string) => {
     const next = planImport(sheet, library);
@@ -85,6 +91,11 @@ export const ImportDialog: FC<{ onClose: () => void; onImported: (total: number)
       await readFile(file).then(bytes => read(decodeSheet(bytes)), () => setProblem('That file could not be read.'));
     }
     input.value = ''; // So the same file can be chosen again once it is fixed.
+  };
+
+  const goBack = () => {
+    setPlan(null);
+    setIsBack(true);
   };
 
   const total = plan ? plan.added.length + plan.updated.length : 0;
@@ -107,7 +118,7 @@ export const ImportDialog: FC<{ onClose: () => void; onImported: (total: number)
                 Import {count(total, 'item')}
               </button>
             )}
-            <button type="button" onClick={() => setPlan(null)} className={plainButton}>Go back</button>
+            <button type="button" onClick={goBack} className={plainButton}>Go back</button>
           </div>
         </>
       ) : (
@@ -140,6 +151,7 @@ export const ImportDialog: FC<{ onClose: () => void; onImported: (total: number)
             <label htmlFor="import-text" className={fieldLabel}>Or paste cells from a spreadsheet, headings included</label>
             <textarea
               id="import-text"
+              autoFocus={isBack}
               rows={5}
               value={text}
               onChange={event => setText(event.target.value)}

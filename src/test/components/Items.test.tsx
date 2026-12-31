@@ -199,6 +199,10 @@ describe('A library’s own items', () => {
     expect(screen.getByText('Collections this adds: Outdoors.')).toBeInTheDocument();
     expect(screen.getByText('Poles, 8 x Pegs')).toBeInTheDocument();
     expect(screen.getByText('Row 3: It has no barcode.')).toBeInTheDocument();
+    expect(screen.getByText(/^1 new, 0 already/)).toHaveFocus();
+    await press('Go back');
+    expect(screen.getByLabelText(/Or paste cells/)).toHaveFocus();
+    await press('Check the pasted cells');
     expect(kept?.items).toEqual([]);
     await press('Import 1 item');
     expect(screen.getByText('1 item imported.')).toBeInTheDocument();
