@@ -56,7 +56,7 @@ const Table: FC<{ caption: string; headings: string[]; rows: { key: string; cell
   caption, headings, rows
 }) => (
   // Focusable so a keyboard can scroll it sideways on a narrow screen.
-  <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
+  <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
     <table className="min-w-full text-sm">
       <thead>
         <tr className="border-b border-gray-200 text-xs text-gray-500">

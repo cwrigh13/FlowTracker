@@ -251,7 +251,8 @@ export const Board: FC = () => {
         )}
       </div>
 
-      <main className="flex-grow overflow-x-auto pb-4">
+      {/* relative keeps the hidden screen-reader labels inside this box, so only the board scrolls sideways */}
+      <main className="relative flex-grow overflow-x-auto pb-4">
         <div className="mx-auto flex w-max min-w-max space-x-3">
           {visibleColumns.map(status => (
             <Column key={status} status={status} tickets={shown.filter(ticket => ticket.status === status)} onEdit={setEditing} />
