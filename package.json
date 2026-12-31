@@ -12,7 +12,7 @@
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
     "test:run": "vitest run",
-    "deploy": "npm run build && cp dist/index.html dist/404.html && gh-pages -d dist --nojekyll"
+    "deploy": "npm run build && node scripts/deploy.js"
   },
   "dependencies": {
     "react": "^18.2.0",
