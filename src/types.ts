@@ -71,3 +71,13 @@ export type TicketDetails = Pick<
   Ticket,
   'title' | 'description' | 'item_id' | 'priority' | 'type' | 'branch_id' | 'collection_id' | 'assigned_to'
 >;
+
+/** Everything a library would lose if its browser were cleared. Saved, backed up and restored as one. */
+export interface Records {
+  library: Library;
+  tickets: Ticket[];
+  /** When someone last downloaded a backup. */
+  backed_up_at?: string;
+  /** How many changes have been made since then. */
+  unbacked: number;
+}

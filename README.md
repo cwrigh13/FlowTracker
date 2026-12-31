@@ -1,10 +1,10 @@
 # FlowTracker
 
-A prototype Kanban board for tracking repairs and suggestions for Library of Things items: the toys, puzzles, games and electronic equipment that a library lends.
+A Kanban board for tracking repairs and suggestions for Library of Things items: the toys, puzzles, games and electronic equipment that a library lends.
 
-> **Prototype.** FlowTracker is not an official service of any library or council. A library can set up its own name, branches, collections, staff and item list, but **tickets are not saved yet**: they disappear when you reload the page.
+> **Early days.** FlowTracker is not an official service of any library or council. It saves a library's records **in one browser on one computer**. That suits a library that runs its Library of Things from one desk. **Download a backup every week**: if the browser's data is cleared, a backup is the only way to get the records back.
 
-Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages` branch)
+Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages` branch). It is for trying things out with made-up records.
 
 ## What it does
 
@@ -12,6 +12,8 @@ Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages
 - **Item list.** Each item has a barcode, a name and a list of what should be in its box. Find one by scanning or typing its barcode, or by searching.
 - **Returns check.** Tick off the parts when a box comes back. Anything missing goes on a ticket. An item has one open ticket for missing parts: later checks update it, and it moves to Resolved when everything has turned up.
 - **Spreadsheet import and download.** Reads a CSV file or pasted cells, and shows what will change first.
+- **Saving.** The setup, items, tickets and their history are saved in the browser as you go. A change shows on screen only once it is saved.
+- **Backup and restore.** One file holds everything. The board says when a backup is due. A restore shows what it would replace, and keeps a copy of it that can be swapped back.
 - **Two boards.** *Problem Items* moves an issue through Newly Reported, Under Assessment, Awaiting Parts, In Repair and Resolved/Ready for Circulation. *Suggestions* moves a suggestion through Received, In Progress and Complete.
 - **Moving tickets.** Drag a card to another column, or use the list on the card. The list works with a keyboard and a single pointer.
 - **Creating and editing tickets.** Title, barcode, details, priority, assignee, collection and branch.
@@ -19,14 +21,27 @@ Live demo: https://cwrigh13.github.io/FlowTracker/ (published from the `gh-pages
 - **Item history.** Every ticket raised against the same barcode, with when it moved and who was chosen under **Working as**.
 - **Reports.** All worked out from the tickets on the board.
 
-The demo opens on a sample board. Its items, barcodes, people, library and branches are invented and live in `src/data/sampleData.ts`.
+The demo opens on a sample board, which is never saved and never mixed with a library's own. Its items, barcodes, people, library and branches are invented and live in `src/data/sampleData.ts`.
 
 ## What it does not do
 
-- **No saved tickets.** They are held in memory. Only the setup and item list are kept, in the browser's local storage on that one computer.
-- **No accounts or passwords.** Anyone who opens the page can use it. **Working as** is a label for the history, not a sign-in.
+- **No sharing between computers.** Each browser keeps its own records. The same backup restored on two computers makes two separate copies.
+- **No accounts or passwords.** Anyone who uses that browser can read and change everything, so don't set it up on a public computer. **Working as** is a label for the history, not a sign-in.
+- **No deleting tickets.** You can edit the words on a ticket, but the ticket stays.
 - **No file attachments or emails.**
 - **No link to a library management system (ILS).**
+
+## Saving, backups and privacy
+
+- **Borrowers.** Leave names and contact details out of tickets. Anyone who uses the browser can read them, and they go into every backup. Keep backups where only library staff can open them.
+- **Clearing the browser** deletes the records. So does closing a private or incognito window.
+- **Safari** deletes a site's saved data after seven days of browser use without a visit to the site ([MDN](https://developer.mozilla.org/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). Chrome, Edge and Firefox don't.
+- **Room.** Browsers allow about 5 MB for each web address. If it runs out, FlowTracker refuses the change, says so, and leaves what was saved alone.
+- **Shared web addresses.** Every site at the same address, such as every project at one `name.github.io`, shares that room and can read the same storage. So **don't keep real records on the public demo**. Use a copy at an address that nothing else shares.
+- **Two tabs.** Each change is made to the latest saved records, so two tabs don't undo each other. If both change the same detail of one ticket, the later change stays.
+- **Damaged or newer records** are never written over. FlowTracker says what is wrong and offers a copy to download.
+
+A backup is a JSON file with a `version`. Later releases can open earlier backups. An earlier release turns a later backup away and changes nothing.
 
 ## Item spreadsheets
 
@@ -73,13 +88,14 @@ GitHub Actions is turned off for this account, so GitHub Pages publishes from th
 src/
   App.tsx                      Header, notices and which screen is showing
   types.ts                     Library, ticket and history types
-  components/                  Board, ticket window, items, returns check, import, setup form, reports, help
+  components/                  Board, ticket window, items, returns check, import, setup form, backup, reports, help
   contexts/LibraryContext.tsx  The library and tickets on screen, and every change to them
   data/sampleData.ts           The sample board and items
   services/library.ts          Rules for the setup lists: checks, renames and removals
   services/items.ts            Finding items, and what a returns check does to tickets
   services/itemSheet.ts        Reads and writes the item spreadsheet
-  services/setupStore.ts       Where the setup and item list are kept
+  services/recordStore.ts      Where the records are kept: this browser's local storage
+  services/records.ts          The format of saved records and backups, and how older ones are read
   services/tickets.ts          What happens when a ticket is created, edited or moved
   services/metrics.ts          Works out the report numbers from the tickets
   test/                        Vitest tests
@@ -87,7 +103,7 @@ public/
   folder-test.html             Checks whether a computer could save to a shared folder
 ```
 
-To keep the setup and item list somewhere else, such as a shared folder or a server, write another `SetupStore` and pass it to `LibraryProvider`. No screen needs to change.
+To keep the records somewhere else, such as a shared folder or a server, write another `RecordStore` and pass it to `LibraryProvider`. No screen needs to change.
 
 ## Built with
 

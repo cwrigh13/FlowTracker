@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../../App';
 import { LibraryProvider } from '../../contexts/LibraryContext';
-import type { SetupStore } from '../../services/setupStore';
-import type { Library } from '../../types';
+import { writeRecords } from '../../services/records';
+import type { Library, Records } from '../../types';
+import { fakeStorage } from '../fakeStorage';
 
 const hilltop: Library = {
   name: 'Hilltop Libraries',
@@ -14,20 +15,15 @@ const hilltop: Library = {
   items: []
 };
 
-let kept: Library | null;
-let changedElsewhere: () => void;
-const store: SetupStore = {
-  load: async () => kept,
-  save: async library => { kept = library; },
-  watch: onChange => {
-    changedElsewhere = onChange;
-    return () => undefined;
-  }
-};
+const KEY = 'flowtracker_records';
+let storage: ReturnType<typeof fakeStorage>;
+const saved = (): Records => JSON.parse(storage.getItem(KEY)!);
+const save = (library: Library) => storage.setItem(KEY, writeRecords({ library, tickets: [], unbacked: 0 }));
+const tellTabs = () => act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY })); });
 
 const open = async (screenName = 'items') => {
   window.location.hash = screenName;
-  render(<LibraryProvider store={store}><App /></LibraryProvider>);
+  render(<LibraryProvider><App /></LibraryProvider>);
   await screen.findByRole('heading', { level: 1 });
 };
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
@@ -36,9 +32,11 @@ const dialog = () => screen.getByRole('dialog');
 const names = () => screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent);
 const toBoard = () => press('Back to the board');
 
+afterEach(() => { vi.unstubAllGlobals(); });
+
 describe('Returns on the sample board', () => {
   beforeEach(async () => {
-    kept = null;
+    storage = fakeStorage();
     await open('');
     await press('Check a return');
   });
@@ -125,7 +123,8 @@ describe('Returns on the sample board', () => {
 
 describe('A library’s own items', () => {
   beforeEach(async () => {
-    kept = structuredClone(hilltop);
+    storage = fakeStorage();
+    save(hilltop);
     await open();
   });
 
@@ -142,9 +141,9 @@ describe('A library’s own items', () => {
     await press('Add item');
   };
 
-  it('are kept after a reload, while their tickets are not', async () => {
+  it('are kept after a reload, with their tickets', async () => {
     await addDrill();
-    expect(kept?.items).toMatchObject([{
+    expect(saved().library.items).toMatchObject([{
       barcode: 'HT-1', name: 'Drill', branch_id: 'b1', collection_id: 'c2',
       parts: [{ name: 'Drill body', count: 1 }, { name: 'Bits', count: 6 }]
     }]);
@@ -155,8 +154,9 @@ describe('A library’s own items', () => {
     cleanup();
     await open();
     expect(names()).toEqual(['Drill']);
-    expect(screen.queryByText('1 open ticket')).not.toBeInTheDocument();
-    expect(screen.getByText(/Tickets for missing parts aren’t saved yet/)).toBeInTheDocument();
+    expect(screen.getByText('1 open ticket')).toBeInTheDocument();
+    await scan('HT-1');
+    expect(within(dialog()).getByLabelText('6 x Bits')).not.toBeChecked();
   });
 
   it('carry a new barcode to their tickets, and can be taken off and put back', async () => {
@@ -172,9 +172,9 @@ describe('A library’s own items', () => {
 
     await press('Edit Drill');
     await press('Take off the list');
-    expect(kept?.items).toEqual([]);
+    expect(saved().library.items).toEqual([]);
     await press('Put it back');
-    expect(kept?.items).toMatchObject([{ barcode: 'HT-2' }]);
+    expect(saved().library.items).toMatchObject([{ barcode: 'HT-2' }]);
     expect(screen.getByText('1 open ticket')).toBeInTheDocument();
     await toBoard();
     expect(screen.getByText('Barcode: HT-2')).toBeInTheDocument();
@@ -203,10 +203,10 @@ describe('A library’s own items', () => {
     await press('Go back');
     expect(screen.getByLabelText(/Or paste cells/)).toHaveFocus();
     await press('Check the pasted cells');
-    expect(kept?.items).toEqual([]);
+    expect(saved().library.items).toEqual([]);
     await press('Import 1 item');
     expect(screen.getByText('1 item imported.')).toBeInTheDocument();
-    expect(kept).toMatchObject({ items: [{ name: 'Tent' }], collections: [{}, {}, { name: 'Outdoors' }] });
+    expect(saved().library).toMatchObject({ items: [{ name: 'Tent' }], collections: [{}, {}, { name: 'Outdoors' }] });
   });
 
   it('come in from a CSV file, and an Excel file is turned away', async () => {
@@ -221,7 +221,9 @@ describe('A library’s own items', () => {
   });
 
   it('show fifty at a time', async () => {
-    kept!.items = Array.from({ length: 120 }, (_, i) => ({ id: `${i}`, barcode: `B-${i}`, name: `Item ${i}`, parts: [] }));
+    save({
+      ...hilltop, items: Array.from({ length: 120 }, (_, i) => ({ id: `${i}`, barcode: `B-${i}`, name: `Item ${i}`, parts: [] }))
+    });
     cleanup();
     await open();
     expect(names()).toHaveLength(50);
@@ -230,17 +232,32 @@ describe('A library’s own items', () => {
   });
 
   it('keep up with changes made in another tab', async () => {
-    kept = { ...hilltop, items: [{ id: 'x', barcode: 'X-1', name: 'Kite', parts: [] }] };
-    act(() => changedElsewhere());
+    save({ ...hilltop, items: [{ id: 'x', barcode: 'X-1', name: 'Kite', parts: [] }] });
+    tellTabs();
     await waitFor(() => expect(names()).toEqual(['Kite']));
   });
 
-  it('say so when the browser will not keep them, and ask before the page closes', async () => {
-    vi.spyOn(store, 'save').mockRejectedValueOnce(new Error('full'));
+  it('take in an edit without undoing what another tab did to the same item', async () => {
+    const kite = { id: 'x', barcode: 'X-1', name: 'Kite', parts: [] };
+    save({ ...hilltop, items: [kite] });
+    tellTabs();
+    await screen.findByText('Kite');
+    await press('Edit Kite');
+    save({ ...hilltop, items: [{ ...kite, branch_id: 'b1' }, { ...kite, id: 'y', barcode: 'Y-1', name: 'Yo-yo' }] });
+    await userEvent.type(screen.getByLabelText('Name'), ' (red)');
+    await press('Save changes');
+    expect(saved().library.items).toMatchObject([{ name: 'Kite (red)', branch_id: 'b1' }, { name: 'Yo-yo' }]);
+  });
+
+  it('stay as they were when there is no room to save, with the window still open', async () => {
+    storage.limit = storage.getItem(KEY)!.length;
     await addDrill();
-    expect(screen.getByText(/This browser won’t keep your item list/)).toBeInTheDocument();
-    const closing = new Event('beforeunload', { cancelable: true });
-    window.dispatchEvent(closing);
-    expect(closing.defaultPrevented).toBe(true);
+    expect(screen.getByText('That change wasn’t saved.')).toBeInTheDocument();
+    expect(within(dialog()).getByLabelText('Name')).toHaveValue('Drill');
+    expect(saved().library.items).toEqual([]);
+    storage.limit = Infinity;
+    await press('Add item');
+    expect(screen.queryByText('That change wasn’t saved.')).not.toBeInTheDocument();
+    expect(names()).toEqual(['Drill']);
   });
 });

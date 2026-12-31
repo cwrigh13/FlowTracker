@@ -1,17 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../../App';
 import { LibraryProvider } from '../../contexts/LibraryContext';
-import type { SetupStore } from '../../services/setupStore';
-import type { Library } from '../../types';
+import type { Records } from '../../types';
+import { blockedStorage, fakeStorage } from '../fakeStorage';
 
-let kept: Library | null;
-let store: SetupStore;
+let storage: ReturnType<typeof fakeStorage>;
+const saved = (): Records | null => JSON.parse(storage.getItem('flowtracker_records') ?? 'null');
 
 const open = async () => {
   window.location.hash = '';
-  render(<LibraryProvider store={store}><App /></LibraryProvider>);
+  render(<LibraryProvider><App /></LibraryProvider>);
   await screen.findByRole('button', { name: 'New ticket' });
 };
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
@@ -47,9 +47,10 @@ const addTicket = async () => {
 const card = () => screen.getByRole('heading', { level: 3, name: 'Drill: chuck is stuck' }).parentElement!;
 
 describe('Library setup', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
   beforeEach(async () => {
-    kept = null;
-    store = { load: async () => kept, save: async library => { kept = library; } };
+    storage = fakeStorage();
     await open();
   });
 
@@ -57,8 +58,8 @@ describe('Library setup', () => {
     await setUpByKeyboard();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hilltop Libraries');
     expect(screen.getByText(/No problem items yet/)).toBeInTheDocument();
-    expect(screen.getByText('Tickets aren’t saved yet.')).toBeInTheDocument();
-    expect(kept).toMatchObject({
+    expect(screen.getByText('Saved in this browser only.', { exact: false })).toBeInTheDocument();
+    expect(saved()?.library).toMatchObject({
       name: 'Hilltop Libraries',
       branches: [{ name: 'Central' }, { name: 'North' }],
       collections: [{ name: 'Toys' }, { name: 'Tools' }],
@@ -75,28 +76,31 @@ describe('Library setup', () => {
       'Enter your library’s name.', 'Add at least one branch.', 'Add at least one collection.'
     ]);
     expect(screen.getByLabelText('Library name')).toHaveFocus();
-    expect(kept).toBeNull();
+    expect(saved()).toBeNull();
   });
 
-  it('opens on the library’s own board next time, with its tickets gone', async () => {
+  it('opens on the library’s own board next time, with its tickets and their history', async () => {
     await setUpByKeyboard();
+    await userEvent.selectOptions(screen.getByLabelText('Working as'), 'Ada');
     await addTicket();
+    await userEvent.selectOptions(screen.getByLabelText('Move Drill: chuck is stuck to'), 'In Repair');
     cleanup();
     await open();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Hilltop Libraries');
-    expect(screen.getByText(/No problem items yet/)).toBeInTheDocument();
+    expect(card()).toHaveTextContent('North');
+    await press('Edit ticket: Drill: chuck is stuck');
+    await press('Item history');
+    expect(within(screen.getByRole('dialog')).getAllByRole('listitem').map(step => step.textContent)).toEqual([
+      expect.stringMatching(/^Newly Reported.*by Ada$/), expect.stringMatching(/^In Repair.*by Ada$/)
+    ]);
   });
 
-  it('asks before closing only when there are tickets to lose', async () => {
+  it('lets the page close without asking, because everything is saved', async () => {
     await setUpByKeyboard();
-    const leave = () => {
-      const event = new Event('beforeunload', { cancelable: true });
-      window.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
-    expect(leave()).toBe(false);
     await addTicket();
-    expect(leave()).toBe(true);
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(false);
   });
 
   it('shows a new name on tickets that already exist', async () => {
@@ -149,11 +153,11 @@ describe('Library setup', () => {
 
   it('leaves the lists alone when cancelled', async () => {
     await setUpByKeyboard();
-    const before = kept;
+    const before = saved();
     await press('Setup');
     await press('Remove North');
     await press('Cancel');
-    expect(kept).toBe(before);
+    expect(saved()).toEqual(before);
     await press('Setup');
     expect(row('Branches', 2)).toHaveValue('North');
   });
@@ -161,16 +165,34 @@ describe('Library setup', () => {
   it('keeps the sample and the library’s own tickets apart', async () => {
     await setUpByKeyboard();
     await addTicket();
-    await press('See the sample board');
+    await press(/see the sample board/i);
     expect(screen.queryByText('Drill: chuck is stuck')).not.toBeInTheDocument();
     await press('Open Hilltop Libraries');
     expect(card()).toBeInTheDocument();
   });
 
-  it('still works, and says so, when the browser won’t keep the setup', async () => {
-    vi.spyOn(store, 'save').mockRejectedValue(new Error('denied'));
+  it('never saves what someone does on the sample board', async () => {
+    await press('New ticket');
+    await userEvent.type(screen.getByLabelText('Item and what’s wrong'), 'Only playing');
+    await press('Create ticket');
+    expect(screen.getByRole('heading', { name: 'Only playing' })).toBeInTheDocument();
+    expect(storage.kept.size).toBe(0);
     await setUpByKeyboard();
-    expect(screen.getByText('This browser won’t keep your setup, items or tickets.')).toBeInTheDocument();
+    expect(saved()?.tickets).toEqual([]);
+    await press(/see the sample board/i);
+    await userEvent.selectOptions(screen.getByLabelText('Move Only playing to'), 'In Repair');
+    expect(saved()?.tickets).toEqual([]);
+  });
+
+  it('still works in a browser that saves nothing, says so, and asks before the page closes', async () => {
+    blockedStorage();
+    await setUpByKeyboard();
+    await addTicket();
+    expect(card()).toBeInTheDocument();
+    expect(screen.getByText('This browser isn’t saving anything.')).toBeInTheDocument();
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
   });
 
   it('offers a quick start for collections', async () => {

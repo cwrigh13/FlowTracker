@@ -41,11 +41,12 @@ export const CheckDialog: FC<CheckDialogProps> = ({ item, onClose, onDone, onEdi
 
   const set = (part: Part, count: number) => setHere(all => ({ ...all, [part.id]: count }));
 
-  const finish = (allHere: boolean) => {
+  const finish = async (allHere: boolean) => {
     const missing = item.parts
       .map(part => ({ ...part, count: part.count - expected(part) + (allHere ? 0 : absent(part)) }))
       .filter(part => part.count > 0);
-    onDone(checkReturn(item, missing));
+    const result = await checkReturn(item, missing);
+    if (result) onDone(result);
   };
 
   const allHereButton = (

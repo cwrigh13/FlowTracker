@@ -1,7 +1,7 @@
 {
   "name": "flowtracker",
   "version": "1.0.0",
-  "description": "A prototype Kanban board for tracking repairs and suggestions for Library of Things items",
+  "description": "A Kanban board for tracking repairs and suggestions for Library of Things items",
   "type": "module",
   "scripts": {
     "dev": "vite",

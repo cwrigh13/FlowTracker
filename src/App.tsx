@@ -1,14 +1,19 @@
 import { FC, useEffect, useState } from 'react';
+import { Backup } from './components/Backup';
 import { Board } from './components/Board';
+import { isDemo } from './components/DemoWarning';
 import { HelpDialog } from './components/HelpDialog';
 import { Items } from './components/Items';
 import { Reports } from './components/Reports';
+import { SaveProblem } from './components/SaveProblem';
 import { SetupForm } from './components/SetupForm';
 import { WorkingAs } from './components/WorkingAs';
 import { linkButton, quietButton } from './components/styles';
 import { useLibrary } from './contexts/LibraryContext';
+import { isBackupDue } from './services/records';
+import { daysSince } from './services/words';
 
-const SCREENS = ['items', 'setup', 'reports'] as const;
+const SCREENS = ['items', 'setup', 'reports', 'backup'] as const;
 type Screen = 'board' | (typeof SCREENS)[number];
 
 const screenInAddress = (): Screen => {
@@ -31,43 +36,69 @@ const useScreen = (): [Screen, (screen: Screen) => void] => {
   }];
 };
 
-/** Says which board this is and what will be lost, on every visit. */
-const Notice: FC<{ onSetup: () => void }> = ({ onSetup }) => {
-  const { board, ownLibrary, setupKept, showBoard } = useLibrary();
+/** Says which board this is, whether it is saved, and when it needs a backup. */
+const Notice: FC<{ goTo: (screen: Screen) => void }> = ({ goTo }) => {
+  const { board, own, inMemory, locked, showBoard } = useLibrary();
+  const link = (label: string, onClick: () => void) =>
+    <button type="button" onClick={onClick} className={linkButton}>{label}</button>;
+
+  const isDue = inMemory || (!!own && isBackupDue(own));
+  const isUrgent = board === 'sample' || isDemo() || isDue;
   return (
-    <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-sm text-amber-800">
+    <div className={`border-b px-4 py-2.5 text-center text-sm ${
+      isUrgent ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-gray-200 bg-white text-gray-600'
+    }`}>
       {board === 'sample' ? (
         <>
           This is a sample board with made-up tickets. Nothing you change is saved.{' '}
-          {ownLibrary
-            ? <button type="button" onClick={() => showBoard('own')} className={linkButton}>Open {ownLibrary.name}</button>
-            : <button type="button" onClick={onSetup} className={linkButton}>Set up your library</button>}
+          {own ? link(`Open ${own.library.name}`, () => showBoard('own'))
+            : locked ? link('Go to your library’s records', () => showBoard('own'))
+            : <>{link('Set up your library', () => goTo('setup'))} or {link('restore a backup', () => goTo('backup'))}.</>}
         </>
-      ) : (
+      ) : own && (
         <>
-          <strong className="font-semibold">
-            {setupKept ? 'Tickets aren’t saved yet.' : 'This browser won’t keep your setup, items or tickets.'}
-          </strong>{' '}
-          They disappear when you reload or close this page.{' '}
-          <button type="button" onClick={() => showBoard('sample')} className={linkButton}>See the sample board</button>
+          {isDemo() && <><strong className="font-semibold">Demo only: don’t keep real records here.</strong>{' '}</>}
+          {inMemory ? (
+            <>
+              <strong className="font-semibold">This browser isn’t saving anything.</strong>{' '}
+              Your setup, items and tickets disappear when you reload or close this page.
+            </>
+          ) : (
+            <>
+              Saved in this browser only.{' '}
+              <span className={isDue ? 'font-semibold' : ''}>
+                {own.backed_up_at ? `Last backup: ${daysSince(own.backed_up_at)}.` : 'No backup yet.'}
+              </span>
+            </>
+          )}{' '}
+          {isDue && <>{link('Back up now', () => goTo('backup'))} or </>}
+          {link(isDue ? 'see the sample board' : 'See the sample board', () => showBoard('sample'))}
         </>
       )}
     </div>
   );
 };
 
-const App: FC = () => {
-  const { board, library } = useLibrary();
+const Screens: FC = () => {
+  const { board, own, locked, library, showBoard } = useLibrary();
   const [screen, goTo] = useScreen();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
+  // Records that can't be opened must not be hidden behind the sample, or set up over the top of.
+  const isStuck = !!locked && !own && (board === 'own' || screen === 'setup');
+  const leave = () => {
+    if (isStuck) showBoard('sample');
+    goTo('board');
+  };
+
+  if (isStuck || screen === 'backup') return <Backup onBack={leave} />;
   if (screen === 'setup') return <SetupForm onDone={() => goTo('board')} />;
   if (screen === 'items') return <Items key={board} onBack={() => goTo('board')} />;
   if (screen === 'reports') return <Reports onBack={() => goTo('board')} />;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Notice onSetup={() => goTo('setup')} />
+      <Notice goTo={goTo} />
       <div className="flex-1 p-4 sm:p-6 lg:px-8">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -87,18 +118,30 @@ const App: FC = () => {
             <WorkingAs />
             <button type="button" onClick={() => goTo('items')} className={quietButton}>Items</button>
             <button type="button" onClick={() => goTo('reports')} className={quietButton}>Reports</button>
-            {board === 'own' && <button type="button" onClick={() => goTo('setup')} className={quietButton}>Setup</button>}
+            {board === 'own' && (
+              <>
+                <button type="button" onClick={() => goTo('backup')} className={quietButton}>Backup</button>
+                <button type="button" onClick={() => goTo('setup')} className={quietButton}>Setup</button>
+              </>
+            )}
             <button type="button" onClick={() => setIsHelpOpen(true)} className={quietButton}>Help</button>
           </div>
         </header>
         <Board key={board} onCheckReturn={() => goTo('items')} />
       </div>
       <footer className="border-t border-gray-200 px-6 py-3 text-xs text-gray-500">
-        FlowTracker is a free, open source prototype. Don’t rely on it for real library records yet.
+        FlowTracker is free, open source and still new. It saves in one browser only, so keep your own backups.
       </footer>
       {isHelpOpen && <HelpDialog onClose={() => setIsHelpOpen(false)} />}
     </div>
   );
 };
+
+const App: FC = () => (
+  <>
+    <Screens />
+    <SaveProblem />
+  </>
+);
 
 export default App;

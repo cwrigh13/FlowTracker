@@ -1,6 +1,7 @@
 import { FC, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useLibrary } from '../contexts/LibraryContext';
 import { CheckResult, countParts, findItem, openTicketsFor, partList, searchItems } from '../services/items';
+import { download } from '../services/files';
 import { writeSheet } from '../services/itemSheet';
 import { clean, labelOf } from '../services/library';
 import type { Entry, Item } from '../types';
@@ -33,7 +34,7 @@ const labelFor = (entries: Entry[], id?: string) => {
 
 /** The library's items: find one, check it when it comes back, and keep its contents list. */
 export const Items: FC<{ onBack: () => void }> = ({ onBack }) => {
-  const { board, library, tickets, setupKept, saveItem } = useLibrary();
+  const { board, library, tickets, inMemory, saveItem } = useLibrary();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<OpenWindow | null>(null);
   const [message, setMessage] = useState<{ text: string; removed?: Item } | null>(null);
@@ -70,9 +71,8 @@ export const Items: FC<{ onBack: () => void }> = ({ onBack }) => {
     search.current?.focus();
   };
 
-  const putBack = (removed: Item) => {
-    saveItem(removed);
-    finish(`${removed.name} is back on the list.`);
+  const putBack = async (removed: Item) => {
+    if (await saveItem(removed)) finish(`${removed.name} is back on the list.`);
   };
 
   const handleSearch = (event: FormEvent) => {
@@ -87,15 +87,8 @@ export const Items: FC<{ onBack: () => void }> = ({ onBack }) => {
     }
   };
 
-  const download = () => {
-    // The mark at the start tells Excel the file is UTF-8.
-    const url = URL.createObjectURL(new Blob(['\uFEFF', writeSheet(library)], { type: 'text/csv' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'flowtracker-items.csv';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  // The mark at the start tells Excel the file is UTF-8.
+  const downloadList = () => download('flowtracker-items.csv', 'text/csv', `\uFEFF${writeSheet(library)}`);
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 p-4 sm:p-6 lg:py-8">
@@ -107,9 +100,9 @@ export const Items: FC<{ onBack: () => void }> = ({ onBack }) => {
       <p className="mb-5 mt-1 text-sm text-gray-600">
         {board === 'sample'
           ? `${library.name}, using made-up items. Nothing you change here is saved.`
-          : setupKept
-          ? 'Your item list is saved in this browser, on this computer only. Tickets for missing parts aren’t saved yet, so they disappear when you reload or close the page.'
-          : 'This browser won’t keep your item list or your tickets. They disappear when you reload or close the page.'}
+          : !inMemory
+          ? 'Your items and tickets are saved in this browser, on this computer only.'
+          : 'This browser isn’t saving anything. Your items and tickets disappear when you reload or close the page.'}
       </p>
 
       {!isEmpty && (
@@ -162,7 +155,7 @@ export const Items: FC<{ onBack: () => void }> = ({ onBack }) => {
       <div className="mb-5 flex flex-wrap gap-2">
         <button type="button" onClick={() => openWindow({ name: 'add' })} className={plainButton}>Add an item</button>
         <button type="button" onClick={() => openWindow({ name: 'import' })} className={plainButton}>Import a spreadsheet</button>
-        {!isEmpty && <button type="button" onClick={download} className={quietButton}>Download the list</button>}
+        {!isEmpty && <button type="button" onClick={downloadList} className={quietButton}>Download the list</button>}
       </div>
 
       {!isEmpty && (

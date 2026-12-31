@@ -17,7 +17,15 @@ const TOPICS: [heading: string, text: string][] = [
   ['Working as', 'Pick your name at the top so the history shows who made each change. There is no password.'],
   [
     'What is saved',
-    'Only your library’s setup and item list, in this browser on this computer. Tickets disappear when you reload or close the page.'
+    'Your setup, items, tickets and their history, in this browser on this computer. Other computers can’t see them. Anyone who uses this browser can.'
+  ],
+  [
+    'Backups',
+    'Clearing the browser’s data deletes everything, so download a backup every week and keep it off this computer. Restoring one replaces what is here. The board reminds you when a backup is due.'
+  ],
+  [
+    'Borrowers’ details',
+    'Leave names and contact details out of tickets. Anyone who uses this browser can read them, and they go into every backup.'
   ]
 ];
 

@@ -1,22 +1,14 @@
 import { ChangeEvent, FC, useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../contexts/LibraryContext';
+import { readFile } from '../services/files';
 import { partList } from '../services/items';
 import { ImportPlan, decodeSheet, planImport } from '../services/itemSheet';
 import { nameOf } from '../services/library';
+import { count } from '../services/words';
 import { Dialog } from './Dialog';
 import { field, fieldLabel, plainButton, primaryButton } from './styles';
 
 const SHOWN = 5;
-
-const count = (number: number, one: string) => `${number} ${number === 1 ? one : `${one}s`}`;
-
-const readFile = (file: File): Promise<ArrayBuffer> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as ArrayBuffer);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsArrayBuffer(file);
-  });
 
 const Preview: FC<{ plan: ImportPlan }> = ({ plan }) => {
   const { added, updated, skipped, newBranches, newCollections, library } = plan;
@@ -69,16 +61,16 @@ const Preview: FC<{ plan: ImportPlan }> = ({ plan }) => {
 
 /** Brings items in from a spreadsheet. Shows what will happen before anything changes. */
 export const ImportDialog: FC<{ onClose: () => void; onImported: (total: number) => void }> = ({ onClose, onImported }) => {
-  const { library, importLibrary } = useLibrary();
+  const { library, importItems } = useLibrary();
   const [text, setText] = useState('');
-  const [plan, setPlan] = useState<ImportPlan | null>(null);
+  const [plan, setPlan] = useState<(ImportPlan & { sheet: string }) | null>(null);
   const [problem, setProblem] = useState('');
   const [isBack, setIsBack] = useState(false);
 
   const read = (sheet: string) => {
     const next = planImport(sheet, library);
     setProblem(next.problem ?? '');
-    setPlan(next.problem ? null : next);
+    setPlan(next.problem ? null : { ...next, sheet });
   };
 
   const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -109,9 +101,8 @@ export const ImportDialog: FC<{ onClose: () => void; onImported: (total: number)
             {total > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  importLibrary(plan.library);
-                  onImported(total);
+                onClick={async () => {
+                  if (await importItems(plan.sheet)) onImported(total);
                 }}
                 className={primaryButton}
               >

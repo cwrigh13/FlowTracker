@@ -2,8 +2,7 @@
 import type { Entry, EntryList, Item, Library, Ticket } from '../types';
 
 export interface DraftEntry {
-  /** Missing for a row that was typed in and never saved. */
-  id?: string;
+  id: string;
   name: string;
 }
 
@@ -18,6 +17,11 @@ export type SetupErrors = Partial<Record<'name' | EntryList, string>>;
 
 export const newId = (): string =>
   Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => byte.toString(16).padStart(2, '0')).join('');
+
+/** What someone changed, so that saving it can't undo what another tab did to the rest. */
+export const changesFrom = <T extends object>(before: T, after: T): Partial<T> =>
+  Object.fromEntries(Object.entries(after).filter(([key, value]) =>
+    JSON.stringify(value) !== JSON.stringify(before[key as keyof T]))) as Partial<T>;
 
 export const clean = (name: string): string => name.trim().replace(/\s+/g, ' ');
 
@@ -70,26 +74,35 @@ export const checkSetup = (draft: SetupDraft): SetupErrors => {
   return errors;
 };
 
-const saveEntries = (before: Entry[], rows: DraftEntry[], inUse: (id: string) => boolean): Entry[] => {
-  const typed = rows.map(row => ({ ...row, name: clean(row.name) })).filter(row => row.name);
+const saveEntries = (before: Entry[], opened: Entry[], rows: DraftEntry[], inUse: (id: string) => boolean): Entry[] => {
+  const typed = rows.map(row => ({ id: row.id, name: clean(row.name) })).filter(row => row.name);
+  const known = new Set(before.map(entry => entry.id));
   const kept = new Set(typed.map(row => row.id));
-  const gone = before.filter(entry => !kept.has(entry.id));
+  const others = before.filter(entry => !kept.has(entry.id));
 
   const active = typed.map(({ id, name }): Entry => {
     // Typing a removed name again brings the old entry back, tickets and all.
-    const returning = id ? undefined : gone.find(entry => sameName(entry.name, name));
-    if (returning) gone.splice(gone.indexOf(returning), 1);
-    return { id: id ?? returning?.id ?? newId(), name };
+    const returning = known.has(id) ? undefined : others.find(entry => sameName(entry.name, name));
+    if (returning) others.splice(others.indexOf(returning), 1);
+    return { id: returning?.id ?? id, name };
   });
 
-  return [...active, ...gone.filter(entry => inUse(entry.id)).map(entry => ({ ...entry, removed: true }))];
+  // Something added in another tab was never on this form, so its absence doesn't mean remove it.
+  const isNews = (entry: Entry) => !entry.removed && !opened.some(other => other.id === entry.id);
+  return [
+    ...active,
+    ...others.filter(isNews),
+    ...others.filter(entry => !isNews(entry) && inUse(entry.id)).map(entry => ({ ...entry, removed: true }))
+  ];
 };
 
-/** Turns a checked draft into the library to save. */
-export const applySetup = (draft: SetupDraft, before: Library | null, tickets: Ticket[]): Library => {
+/** Turns a checked draft into the library to save. `opened` is what the form started from. */
+export const applySetup = (
+  draft: SetupDraft, before: Library | null, tickets: Ticket[], opened: Library | null = before
+): Library => {
   const items = before?.items ?? [];
   const lists = (list: EntryList) =>
-    saveEntries(before?.[list] ?? [], draft[list], id =>
+    saveEntries(before?.[list] ?? [], opened?.[list] ?? [], draft[list], id =>
       ticketsUsing(tickets, list, id).length > 0 || itemsUsing(items, list, id).length > 0);
   return {
     name: clean(draft.name),
