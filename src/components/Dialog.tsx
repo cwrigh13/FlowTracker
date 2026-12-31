@@ -17,9 +17,10 @@ export const Dialog: FC<DialogProps> = ({ title, onClose, children }) => {
   useEffect(() => {
     const openedFrom = document.activeElement as HTMLElement | null;
     panel.current?.focus();
+    const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = overflow;
       openedFrom?.focus?.();
     };
   }, []);

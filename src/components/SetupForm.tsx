@@ -1,7 +1,7 @@
 import { FC, FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useLibrary } from '../contexts/LibraryContext';
-import { DraftEntry, SetupErrors, checkSetup, clean, newId, ticketsUsing } from '../services/library';
-import type { Entry, EntryList, Ticket } from '../types';
+import { DraftEntry, SetupErrors, checkSetup, clean, itemsUsing, newId, ticketsUsing } from '../services/library';
+import type { Entry, EntryList, Item, Ticket } from '../types';
 import { field, fieldLabel, linkButton, plainButton, primaryButton, quietButton } from './styles';
 
 interface Row extends DraftEntry {
@@ -30,7 +30,14 @@ const toRows = (entries: Entry[] = []): Row[] => {
   return rows.length > 0 ? rows : [blankRow()];
 };
 
-const count = (tickets: Ticket[]) => `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`;
+const count = (things: unknown[], one: string) => `${things.length} ${things.length === 1 ? one : `${one}s`}`;
+
+/** Says what still uses an entry, such as "1 ticket and 3 items", or nothing if it is unused. */
+const usedBy = (tickets: Ticket[], items: Item[], list: EntryList, id: string): string =>
+  [[ticketsUsing(tickets, list, id), 'ticket'] as const, [itemsUsing(items, list, id), 'item'] as const]
+    .filter(([things]) => things.length > 0)
+    .map(([things, one]) => count(things, one))
+    .join(' and ');
 
 interface EntryRowsProps {
   list: EntryList;
@@ -41,10 +48,11 @@ interface EntryRowsProps {
   rows: Row[];
   saved: Entry[];
   tickets: Ticket[];
+  items: Item[];
   onChange: (rows: Row[]) => void;
 }
 
-const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, saved, tickets, onChange }) => {
+const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, saved, tickets, items, onChange }) => {
   const box = useRef<HTMLFieldSetElement>(null);
   // Where the keyboard focus should land after a row is added or taken out.
   const [focusRow, setFocusRow] = useState<number | null>(null);
@@ -76,8 +84,8 @@ const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, 
 
   const takenOut = saved
     .filter(entry => !rows.some(row => row.id === entry.id))
-    .map(entry => ({ entry, used: ticketsUsing(tickets, list, entry.id) }))
-    .filter(({ used }) => used.length > 0);
+    .map(entry => ({ entry, used: usedBy(tickets, items, list, entry.id) }))
+    .filter(({ used }) => used);
 
   const canSuggest = list === 'collections' && rows.every(row => !row.name);
 
@@ -88,7 +96,7 @@ const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, 
 
       <ul className="space-y-2">
         {rows.map((row, index) => {
-          const used = row.id ? ticketsUsing(tickets, list, row.id) : [];
+          const used = row.id && usedBy(tickets, items, list, row.id);
           const name = clean(row.name) || `${one} ${index + 1}`;
           return (
             <li key={row.key}>
@@ -115,7 +123,7 @@ const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, 
                   Remove
                 </button>
               </div>
-              {used.length > 0 && <p className="mt-1 text-xs text-gray-500">On {count(used)}</p>}
+              {used && <p className="mt-1 text-xs text-gray-500">On {used}</p>}
             </li>
           );
         })}
@@ -125,7 +133,7 @@ const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, 
 
       {takenOut.map(({ entry, used }) => (
         <p key={entry.id} role="status" className="mt-2 rounded-md bg-amber-50 p-2.5 text-sm text-amber-800">
-          {entry.name} is off the list, but {count(used)} will still show the name.{' '}
+          {entry.name} is off the list, but {used} will still show the name.{' '}
           <button
             type="button"
             onClick={() => {
@@ -189,7 +197,7 @@ export const SetupForm: FC<{ onDone: () => void }> = ({ onDone }) => {
       </h1>
       <p className="mb-6 mt-1 text-sm text-gray-600">
         {ownLibrary
-          ? 'A new name shows on every ticket straight away.'
+          ? 'A new name shows on every ticket and item straight away.'
           : 'You start with an empty board of your own. You can change all of this later.'}
       </p>
 
@@ -219,14 +227,15 @@ export const SetupForm: FC<{ onDone: () => void }> = ({ onDone }) => {
             rows={rows[details.list]}
             saved={ownLibrary?.[details.list] ?? []}
             tickets={ownTickets}
+            items={ownLibrary?.items ?? []}
             onChange={changed => setRows(all => ({ ...all, [details.list]: changed }))}
           />
         ))}
 
         <div className="border-t border-gray-200 pt-6">
           <p className="mb-4 text-sm text-gray-600">
-            Your setup is saved in this browser, on this computer only. Tickets aren’t saved yet, so they disappear when
-            you reload or close the page.
+            Your setup and item list are saved in this browser, on this computer only. Tickets aren’t saved yet, so they
+            disappear when you reload or close the page.
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="submit" className={primaryButton}>{ownLibrary ? 'Save changes' : 'Save and open my board'}</button>

@@ -1,7 +1,8 @@
 import { DragEvent, FC, useMemo, useState } from 'react';
 import { useLibrary } from '../contexts/LibraryContext';
+import { partList } from '../services/items';
 import { labelOf, ticketsUsing } from '../services/library';
-import { columnsFor } from '../services/tickets';
+import { columnsFor, isResolvedStatus } from '../services/tickets';
 import type { Entry, EntryList, Priority, Ticket, TicketType } from '../types';
 import { TicketDialog } from './TicketDialog';
 import { plainButton, primaryButton, toggle } from './styles';
@@ -66,6 +67,12 @@ const TicketCard: FC<{ ticket: Ticket; onEdit: () => void }> = ({ ticket, onEdit
       <h3 className="break-words text-[15px] font-semibold leading-snug tracking-tight text-gray-900">{ticket.title}</h3>
       {ticket.item_id && <p className="mt-1 break-words text-xs tabular-nums text-gray-500">Barcode: {ticket.item_id}</p>}
       {ticket.description && <p className="mt-2 break-words text-sm leading-relaxed text-gray-600">{ticket.description}</p>}
+      {ticket.missing && (
+        <p className="mt-2 break-words text-sm leading-relaxed text-gray-600">
+          <span className="font-medium text-gray-900">{isResolvedStatus(ticket.status) ? 'Was missing:' : 'Missing:'}</span>{' '}
+          {partList(ticket.missing)}
+        </p>
+      )}
       {(collection || branch) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {collection && (
@@ -162,7 +169,7 @@ const PRIORITIES = ['low', 'medium', 'high', 'urgent'].map(value => ({
   value, label: value[0].toUpperCase() + value.slice(1)
 }));
 
-export const Board: FC = () => {
+export const Board: FC<{ onCheckReturn: () => void }> = ({ onCheckReturn }) => {
   const { library, tickets } = useLibrary();
   const [type, setType] = useState<TicketType>('problem');
   const [filters, setFilters] = useState(NO_FILTERS);
@@ -215,6 +222,7 @@ export const Board: FC = () => {
           </svg>
           New ticket
         </button>
+        <button type="button" onClick={onCheckReturn} className={plainButton}>Check a return</button>
       </div>
 
       {ofType.length > 0 && (

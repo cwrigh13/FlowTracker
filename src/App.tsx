@@ -1,20 +1,22 @@
 import { FC, useEffect, useState } from 'react';
 import { Board } from './components/Board';
 import { HelpDialog } from './components/HelpDialog';
+import { Items } from './components/Items';
 import { Reports } from './components/Reports';
 import { SetupForm } from './components/SetupForm';
+import { WorkingAs } from './components/WorkingAs';
 import { linkButton, quietButton } from './components/styles';
 import { useLibrary } from './contexts/LibraryContext';
-import { choices, labelOf } from './services/library';
 
-type Screen = 'board' | 'setup' | 'reports';
+const SCREENS = ['items', 'setup', 'reports'] as const;
+type Screen = 'board' | (typeof SCREENS)[number];
 
 const screenInAddress = (): Screen => {
   const name = window.location.hash.slice(1);
-  return name === 'setup' || name === 'reports' ? name : 'board';
+  return SCREENS.find(screen => screen === name) ?? 'board';
 };
 
-/** Keeps the screen in the address (#setup, #reports) so the browser's Back button works. */
+/** Keeps the screen in the address (#items, #reports) so the browser's Back button works. */
 const useScreen = (): [Screen, (screen: Screen) => void] => {
   const [screen, setScreen] = useState(screenInAddress);
   useEffect(() => {
@@ -44,7 +46,7 @@ const Notice: FC<{ onSetup: () => void }> = ({ onSetup }) => {
       ) : (
         <>
           <strong className="font-semibold">
-            {setupKept ? 'Tickets aren’t saved yet.' : 'This browser won’t keep your setup or your tickets.'}
+            {setupKept ? 'Tickets aren’t saved yet.' : 'This browser won’t keep your setup, items or tickets.'}
           </strong>{' '}
           They disappear when you reload or close this page.{' '}
           <button type="button" onClick={() => showBoard('sample')} className={linkButton}>See the sample board</button>
@@ -55,12 +57,12 @@ const Notice: FC<{ onSetup: () => void }> = ({ onSetup }) => {
 };
 
 const App: FC = () => {
-  const { board, library, workingAs, setWorkingAs } = useLibrary();
+  const { board, library } = useLibrary();
   const [screen, goTo] = useScreen();
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const staff = choices(library.staff);
 
   if (screen === 'setup') return <SetupForm onDone={() => goTo('board')} />;
+  if (screen === 'items') return <Items key={board} onBack={() => goTo('board')} />;
   if (screen === 'reports') return <Reports onBack={() => goTo('board')} />;
 
   return (
@@ -82,25 +84,14 @@ const App: FC = () => {
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-1 text-sm">
-            {staff.length > 0 && (
-              <label className="mr-1 flex items-center gap-2 text-gray-600">
-                Working as
-                <select
-                  value={workingAs}
-                  onChange={event => setWorkingAs(event.target.value)}
-                  className="max-w-[11rem] rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  <option value="">Nobody chosen</option>
-                  {staff.map(person => <option key={person.id} value={person.id}>{labelOf(person)}</option>)}
-                </select>
-              </label>
-            )}
+            <WorkingAs />
+            <button type="button" onClick={() => goTo('items')} className={quietButton}>Items</button>
             <button type="button" onClick={() => goTo('reports')} className={quietButton}>Reports</button>
             {board === 'own' && <button type="button" onClick={() => goTo('setup')} className={quietButton}>Setup</button>}
             <button type="button" onClick={() => setIsHelpOpen(true)} className={quietButton}>Help</button>
           </div>
         </header>
-        <Board key={board} />
+        <Board key={board} onCheckReturn={() => goTo('items')} />
       </div>
       <footer className="border-t border-gray-200 px-6 py-3 text-xs text-gray-500">
         FlowTracker is a free, open source prototype. Don’t rely on it for real library records yet.

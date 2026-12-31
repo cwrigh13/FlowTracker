@@ -1,38 +1,23 @@
 import { FC, FormEvent, useState } from 'react';
 import { useLibrary } from '../contexts/LibraryContext';
-import { choices, labelOf } from '../services/library';
-import type { Entry, Priority, Ticket, TicketDetails, TicketType } from '../types';
+import { findItem } from '../services/items';
+import { onlyChoice } from '../services/library';
+import type { Priority, Ticket, TicketDetails, TicketType } from '../types';
 import { Dialog } from './Dialog';
 import { ItemHistory } from './ItemHistory';
+import { Picker } from './Picker';
 import { field, fieldLabel, plainButton, primaryButton, toggle } from './styles';
-
-interface PickerProps {
-  id: string;
-  label: string;
-  none: string;
-  entries: Entry[];
-  value?: string;
-  onChange: (id?: string) => void;
-}
-
-const Picker: FC<PickerProps> = ({ id, label, none, entries, value, onChange }) => (
-  <div>
-    <label htmlFor={id} className={fieldLabel}>{label}</label>
-    <select id={id} value={value ?? ''} onChange={event => onChange(event.target.value || undefined)} className={field}>
-      <option value="">{none}</option>
-      {choices(entries, value).map(entry => <option key={entry.id} value={entry.id}>{labelOf(entry)}</option>)}
-    </select>
-  </div>
-);
 
 interface TicketDialogProps {
   /** The ticket to edit. Leave out to create one. */
   ticket?: Ticket;
+  /** What a new ticket starts with. */
+  start?: Partial<TicketDetails>;
   type: TicketType;
   onClose: () => void;
 }
 
-export const TicketDialog: FC<TicketDialogProps> = ({ ticket, type, onClose }) => {
+export const TicketDialog: FC<TicketDialogProps> = ({ ticket, start, type, onClose }) => {
   const { library, createTicket, editTicket } = useLibrary();
   const [tab, setTab] = useState<'details' | 'history'>('details');
   const [titleMissing, setTitleMissing] = useState(false);
@@ -42,14 +27,25 @@ export const TicketDialog: FC<TicketDialogProps> = ({ ticket, type, onClose }) =
     item_id: ticket?.item_id ?? '',
     priority: ticket?.priority ?? 'medium',
     type: ticket?.type ?? type,
-    // With one branch there is nothing to choose.
-    branch_id: ticket ? ticket.branch_id : choices(library.branches).length === 1 ? choices(library.branches)[0].id : undefined,
+    branch_id: ticket ? ticket.branch_id : onlyChoice(library.branches),
     collection_id: ticket?.collection_id,
-    assigned_to: ticket?.assigned_to
+    assigned_to: ticket?.assigned_to,
+    ...start
   }));
 
   const set = (changes: Partial<TicketDetails>) => setDetails(current => ({ ...current, ...changes }));
   const isProblem = details.type === 'problem';
+  const item = findItem(library.items, details.item_id);
+
+  const setBarcode = (barcode: string) => {
+    const found = findItem(library.items, barcode);
+    set({
+      item_id: barcode,
+      // Fill in what the item list knows, but never over a choice already made.
+      collection_id: details.collection_id ?? found?.collection_id,
+      branch_id: details.branch_id ?? found?.branch_id
+    });
+  };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -126,9 +122,13 @@ export const TicketDialog: FC<TicketDialogProps> = ({ ticket, type, onClose }) =
               type="text"
               value={details.item_id}
               autoComplete="off"
-              onChange={event => set({ item_id: event.target.value })}
+              aria-describedby={item ? 'ticket-item' : undefined}
+              onChange={event => setBarcode(event.target.value)}
+              // Many scanners press Enter after the barcode. Don't let that save a half-filled ticket.
+              onKeyDown={event => event.key === 'Enter' && event.preventDefault()}
               className={field}
             />
+            {item && <p id="ticket-item" className="mt-1.5 break-words text-sm text-gray-600">On your item list: {item.name}</p>}
           </div>
 
           <div>

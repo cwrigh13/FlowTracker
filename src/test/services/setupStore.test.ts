@@ -25,3 +25,27 @@ describe('browserSetupStore', () => {
     await expect(browserSetupStore.save(SAMPLE_LIBRARY)).rejects.toThrow();
   });
 });
+
+describe('items in browserSetupStore', () => {
+  const item = { id: 'i', barcode: 'B', name: 'Kite', parts: [{ id: 'p', name: 'Tail', count: 1 }] };
+
+  it('opens a setup saved before the item list existed', async () => {
+    saved(JSON.stringify({ version: 1, library: { ...SAMPLE_LIBRARY, items: undefined } }));
+    expect(await browserSetupStore.load()).toEqual({ ...SAMPLE_LIBRARY, items: [] });
+  });
+
+  it('drops an item it cannot read and keeps the rest', async () => {
+    saved(JSON.stringify({ version: 1, library: { ...SAMPLE_LIBRARY, items: [item, { ...item, parts: null }] } }));
+    expect((await browserSetupStore.load())?.items).toEqual([item]);
+  });
+
+  it('hears about a save in another tab only', () => {
+    const onChange = vi.fn();
+    const stop = browserSetupStore.watch!(onChange);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'something_else' }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'flowtracker_library' }));
+    stop();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'flowtracker_library' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});

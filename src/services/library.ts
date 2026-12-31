@@ -1,5 +1,5 @@
 // Rules for a library's own lists: what may be picked, and what a rename or removal does to tickets.
-import type { Entry, EntryList, Library, Ticket } from '../types';
+import type { Entry, EntryList, Item, Library, Ticket } from '../types';
 
 export interface DraftEntry {
   /** Missing for a row that was typed in and never saved. */
@@ -21,7 +21,7 @@ export const newId = (): string =>
 
 export const clean = (name: string): string => name.trim().replace(/\s+/g, ' ');
 
-const sameName = (a: string, b: string): boolean => clean(a).toLowerCase() === clean(b).toLowerCase();
+export const sameName = (a: string, b: string): boolean => clean(a).toLowerCase() === clean(b).toLowerCase();
 
 export const labelOf = (entry: Entry): string => (entry.removed ? `${entry.name} (removed)` : entry.name);
 
@@ -43,6 +43,15 @@ export const idsUsedBy = (ticket: Ticket, list: EntryList): string[] => {
 
 export const ticketsUsing = (tickets: Ticket[], list: EntryList, id: string): Ticket[] =>
   tickets.filter(ticket => idsUsedBy(ticket, list).includes(id));
+
+export const itemsUsing = (items: Item[], list: EntryList, id: string): Item[] =>
+  list === 'staff' ? [] : items.filter(item => (list === 'branches' ? item.branch_id : item.collection_id) === id);
+
+/** The only entry there is to pick, so nobody has to choose from a list of one. */
+export const onlyChoice = (entries: Entry[]): string | undefined => {
+  const active = choices(entries);
+  return active.length === 1 ? active[0].id : undefined;
+};
 
 const NEEDED: Partial<Record<EntryList, string>> = {
   branches: 'Add at least one branch.',
@@ -78,12 +87,15 @@ const saveEntries = (before: Entry[], rows: DraftEntry[], inUse: (id: string) =>
 
 /** Turns a checked draft into the library to save. */
 export const applySetup = (draft: SetupDraft, before: Library | null, tickets: Ticket[]): Library => {
+  const items = before?.items ?? [];
   const lists = (list: EntryList) =>
-    saveEntries(before?.[list] ?? [], draft[list], id => ticketsUsing(tickets, list, id).length > 0);
+    saveEntries(before?.[list] ?? [], draft[list], id =>
+      ticketsUsing(tickets, list, id).length > 0 || itemsUsing(items, list, id).length > 0);
   return {
     name: clean(draft.name),
     branches: lists('branches'),
     collections: lists('collections'),
-    staff: lists('staff')
+    staff: lists('staff'),
+    items
   };
 };
