@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>FlowTracker test: faults</title>
+<style>body{margin:0;display:grid;grid-template-rows:auto 1fr;height:100vh}iframe{border:0;width:100%;height:100%}</style>
+<div><button id="n">TEST: newer version saved</button> <button id="d">TEST: damage the records</button> <button id="r">TEST: reload the app</button></div>
+<iframe title="App" src="./index.html"></iframe>
+<script>
+n.onclick = () => localStorage.setItem('flowtracker_records', '{"version":99,"library":{}}');
+d.onclick = () => localStorage.setItem('flowtracker_records', '{"version":2,"libr');
+r.onclick = () => document.querySelector('iframe').contentWindow.location.reload();
+</script></html>
