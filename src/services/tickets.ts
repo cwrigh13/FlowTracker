@@ -25,7 +25,7 @@ export const createTicket = (details: TicketDetails, by?: string, now = new Date
   return { ...details, id: newId(), status, created_at: at, updated_at: at, history: [{ status, at, by }] };
 };
 
-export const editTicket = (ticket: Ticket, details: TicketDetails, now = new Date()): Ticket => ({
+export const editTicket = (ticket: Ticket, details: Partial<TicketDetails>, now = new Date()): Ticket => ({
   ...ticket,
   ...details,
   updated_at: now.toISOString()

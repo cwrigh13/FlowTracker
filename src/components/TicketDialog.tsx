@@ -1,7 +1,7 @@
 import { FC, FormEvent, useState } from 'react';
 import { useLibrary } from '../contexts/LibraryContext';
 import { findItem } from '../services/items';
-import { onlyChoice } from '../services/library';
+import { changesFrom, onlyChoice } from '../services/library';
 import type { Priority, Ticket, TicketDetails, TicketType } from '../types';
 import { Dialog } from './Dialog';
 import { ItemHistory } from './ItemHistory';
@@ -18,7 +18,9 @@ interface TicketDialogProps {
 }
 
 export const TicketDialog: FC<TicketDialogProps> = ({ ticket, start, type, onClose }) => {
-  const { library, createTicket, editTicket } = useLibrary();
+  const { board, library, createTicket, editTicket } = useLibrary();
+  // What the ticket was when this window opened, so that only what someone changes here gets saved.
+  const [opened] = useState(ticket);
   const [tab, setTab] = useState<'details' | 'history'>('details');
   const [titleMissing, setTitleMissing] = useState(false);
   const [details, setDetails] = useState<TicketDetails>(() => ({
@@ -47,7 +49,7 @@ export const TicketDialog: FC<TicketDialogProps> = ({ ticket, start, type, onClo
     });
   };
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const tidy = {
       ...details,
@@ -60,9 +62,8 @@ export const TicketDialog: FC<TicketDialogProps> = ({ ticket, start, type, onClo
       document.getElementById('ticket-title')?.focus();
       return;
     }
-    if (ticket) editTicket(ticket.id, tidy);
-    else createTicket(tidy);
-    onClose();
+    const isSaved = await (opened ? editTicket(opened.id, changesFrom(opened, tidy)) : createTicket(tidy));
+    if (isSaved) onClose();
   };
 
   return (
@@ -136,10 +137,16 @@ export const TicketDialog: FC<TicketDialogProps> = ({ ticket, start, type, onClo
             <textarea
               id="ticket-description"
               rows={3}
+              aria-describedby={board === 'own' ? 'ticket-privacy' : undefined}
               value={details.description}
               onChange={event => set({ description: event.target.value })}
               className={field}
             />
+            {board === 'own' && (
+              <p id="ticket-privacy" className="mt-1.5 text-sm text-gray-600">
+                Leave out borrowers’ names and contact details. Anyone who uses this browser can read this.
+              </p>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

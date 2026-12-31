@@ -4,10 +4,6 @@ import { DraftEntry, SetupErrors, checkSetup, clean, itemsUsing, newId, ticketsU
 import type { Entry, EntryList, Item, Ticket } from '../types';
 import { field, fieldLabel, linkButton, plainButton, primaryButton, quietButton } from './styles';
 
-interface Row extends DraftEntry {
-  key: string;
-}
-
 const COMMON_COLLECTIONS = [
   'Toys', 'Puzzles & Games', 'Audio & Music', 'Cameras & Projectors', 'Robotics & Coding', 'Home Tech'
 ];
@@ -23,10 +19,10 @@ const LISTS: { list: EntryList; heading: string; one: string; hint: string }[] =
   }
 ];
 
-const blankRow = (name = ''): Row => ({ key: newId(), name });
+const blankRow = (name = ''): DraftEntry => ({ id: newId(), name });
 
-const toRows = (entries: Entry[] = []): Row[] => {
-  const rows = entries.filter(entry => !entry.removed).map(({ id, name }) => ({ key: id, id, name }));
+const toRows = (entries: Entry[] = []): DraftEntry[] => {
+  const rows = entries.filter(entry => !entry.removed).map(({ id, name }) => ({ id, name }));
   return rows.length > 0 ? rows : [blankRow()];
 };
 
@@ -45,11 +41,11 @@ interface EntryRowsProps {
   one: string;
   hint: string;
   error?: string;
-  rows: Row[];
+  rows: DraftEntry[];
   saved: Entry[];
   tickets: Ticket[];
   items: Item[];
-  onChange: (rows: Row[]) => void;
+  onChange: (rows: DraftEntry[]) => void;
 }
 
 const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, saved, tickets, items, onChange }) => {
@@ -96,10 +92,10 @@ const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, 
 
       <ul className="space-y-2">
         {rows.map((row, index) => {
-          const used = row.id && usedBy(tickets, items, list, row.id);
+          const used = usedBy(tickets, items, list, row.id);
           const name = clean(row.name) || `${one} ${index + 1}`;
           return (
-            <li key={row.key}>
+            <li key={row.id}>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -138,7 +134,7 @@ const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, 
             type="button"
             onClick={() => {
               const others = rows.filter(row => row.name);
-              onChange([...others, { key: entry.id, id: entry.id, name: entry.name }]);
+              onChange([...others, { id: entry.id, name: entry.name }]);
               setFocusRow(others.length);
             }}
             className={linkButton}
@@ -162,9 +158,12 @@ const EntryRows: FC<EntryRowsProps> = ({ list, heading, one, hint, error, rows, 
 
 /** Where a library enters its own name, branches, collections and staff. */
 export const SetupForm: FC<{ onDone: () => void }> = ({ onDone }) => {
-  const { ownLibrary, ownTickets, saveSetup } = useLibrary();
+  const { own, saveSetup } = useLibrary();
+  const ownLibrary = own?.library ?? null;
+  // Another tab may change the lists while this form is open.
+  const [opened] = useState(ownLibrary);
   const [name, setName] = useState(ownLibrary?.name ?? '');
-  const [rows, setRows] = useState<Record<EntryList, Row[]>>(() => ({
+  const [rows, setRows] = useState<Record<EntryList, DraftEntry[]>>(() => ({
     branches: toRows(ownLibrary?.branches),
     collections: toRows(ownLibrary?.collections),
     staff: toRows(ownLibrary?.staff)
@@ -186,8 +185,7 @@ export const SetupForm: FC<{ onDone: () => void }> = ({ onDone }) => {
     const found = checkSetup(draft);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    await saveSetup(draft);
-    onDone();
+    if (await saveSetup(draft, opened)) onDone();
   };
 
   return (
@@ -226,7 +224,7 @@ export const SetupForm: FC<{ onDone: () => void }> = ({ onDone }) => {
             error={errors[details.list]}
             rows={rows[details.list]}
             saved={ownLibrary?.[details.list] ?? []}
-            tickets={ownTickets}
+            tickets={own?.tickets ?? []}
             items={ownLibrary?.items ?? []}
             onChange={changed => setRows(all => ({ ...all, [details.list]: changed }))}
           />
@@ -234,8 +232,8 @@ export const SetupForm: FC<{ onDone: () => void }> = ({ onDone }) => {
 
         <div className="border-t border-gray-200 pt-6">
           <p className="mb-4 text-sm text-gray-600">
-            Your setup and item list are saved in this browser, on this computer only. Tickets aren’t saved yet, so they
-            disappear when you reload or close the page.
+            Your setup, items and tickets are saved in this browser, on this computer only. Other computers can’t see them, and
+            anyone who uses this browser can, so use a staff computer and not a public one.
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="submit" className={primaryButton}>{ownLibrary ? 'Save changes' : 'Save and open my board'}</button>

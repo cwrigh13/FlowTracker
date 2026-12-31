@@ -38,6 +38,8 @@ export const ItemDialog: FC<ItemDialogProps> = ({ item, barcode = '', onClose, o
   });
   const [rows, setRows] = useState<PartRow[]>(() =>
     item?.parts.length ? item.parts.map(part => ({ ...part, count: String(part.count) })) : [blankRow()]);
+  // What the item was when this window opened, so that only what someone changes here gets saved.
+  const [opened] = useState(item);
   const [errors, setErrors] = useState<ItemErrors>({});
   const [focusRow, setFocusRow] = useState<number | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -77,7 +79,7 @@ export const ItemDialog: FC<ItemDialogProps> = ({ item, barcode = '', onClose, o
     next();
   };
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const tidy: Item = {
       ...details,
@@ -90,8 +92,7 @@ export const ItemDialog: FC<ItemDialogProps> = ({ item, barcode = '', onClose, o
     const found = checkItem(tidy, library.items);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    saveItem(tidy);
-    onSaved(tidy);
+    if (await saveItem(tidy, opened)) onSaved(tidy);
   };
 
   const textField = (name: 'barcode' | 'name', label: string, next: () => void) => (
@@ -183,9 +184,8 @@ export const ItemDialog: FC<ItemDialogProps> = ({ item, barcode = '', onClose, o
           {item && (
             <button
               type="button"
-              onClick={() => {
-                removeItem(item.id);
-                onRemoved(item);
+              onClick={async () => {
+                if (await removeItem(item.id)) onRemoved(item);
               }}
               className={`${quietButton} ml-auto`}
             >

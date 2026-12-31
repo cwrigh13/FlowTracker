@@ -18,24 +18,24 @@ const tickets = [moveTicket(createTicket(details, 's1'), 'In Repair', 's2')];
 
 describe('checkSetup', () => {
   it('asks for a name, a branch and a collection, but not staff', () => {
-    const errors = checkSetup({ name: ' ', branches: [{ name: '' }], collections: [], staff: [{ name: '' }] });
+    const errors = checkSetup({ name: ' ', branches: [{ id: '1', name: '' }], collections: [], staff: [{ id: '2', name: '' }] });
     expect(Object.keys(errors)).toEqual(['name', 'branches', 'collections']);
   });
 
   it('spots the same name twice, whatever the capitals and spaces', () => {
-    const errors = checkSetup({ ...library, branches: [{ name: 'North  Side' }, { name: ' north side' }] });
+    const errors = checkSetup({ ...library, branches: [{ id: '1', name: 'North  Side' }, { id: '2', name: ' north side' }] });
     expect(errors).toEqual({ branches: '“north side” is on the list twice.' });
   });
 });
 
 describe('applySetup', () => {
-  it('tidies names, skips blank rows and gives new ones an id', () => {
+  it('tidies names and skips blank rows', () => {
     const saved = applySetup(
-      { name: ' My  Library ', branches: [{ name: ' Main ' }, { name: '  ' }], collections: [{ name: 'Toys' }], staff: [] },
+      { name: ' My  Library ', branches: [{ id: '1', name: ' Main ' }, { id: '2', name: '  ' }], collections: [{ id: '3', name: 'Toys' }], staff: [] },
       null, []
     );
     expect(saved.name).toBe('My Library');
-    expect(saved.branches).toEqual([{ id: expect.stringMatching(/^[0-9a-f]{12}$/), name: 'Main' }]);
+    expect(saved.branches).toEqual([{ id: '1', name: 'Main' }]);
   });
 
   it('keeps the id through a rename, so tickets follow the new name', () => {
@@ -63,8 +63,23 @@ describe('applySetup', () => {
 
   it('brings a removed name back, with its tickets, when it is typed again', () => {
     const without = applySetup({ ...library, branches: [library.branches[0]] }, library, tickets);
-    const again = applySetup({ ...library, branches: [library.branches[0], { name: 'north' }] }, without, tickets);
+    const again = applySetup({ ...library, branches: [library.branches[0], { id: 'new', name: 'north' }] }, without, tickets);
     expect(again.branches).toEqual([library.branches[0], { id: 'b2', name: 'north' }]);
+  });
+});
+
+describe('applySetup with two tabs open', () => {
+  const added = { id: 'b3', name: 'South' };
+  const now = { ...library, branches: [...library.branches, added] };
+
+  it('keeps a branch that another tab added while the form was open', () => {
+    const saved = applySetup({ ...library, name: 'Hillside' }, now, tickets, library);
+    expect(saved).toMatchObject({ name: 'Hillside', branches: [...library.branches, added] });
+  });
+
+  it('makes one branch of a name that both tabs added', () => {
+    const saved = applySetup({ ...library, branches: [...library.branches, { id: 'b4', name: 'South' }] }, now, tickets, library);
+    expect(saved.branches).toEqual(now.branches);
   });
 });
 
